@@ -30,7 +30,7 @@ export type ButtonProps = ComponentProps<'button'> &
     asChild?: boolean
   }
 
-export function Button({ asChild = false, className, variant, ...props }: ButtonProps) {
+export const Button = ({ asChild = false, className, variant, ...props }: ButtonProps) => {
   const Comp = asChild ? Slot : 'button'
 
   return (
