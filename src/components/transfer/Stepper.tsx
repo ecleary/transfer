@@ -9,8 +9,10 @@ export const Stepper = ({ activeStep = -1 }: StepperProps) => (
     {STEP_IDS.map((stepId, index) => (
       <div
         key={stepId}
-        className={`w-2 h-2 rounded-full transition-all duration-200 ${
-          index === activeStep ? 'bg-blue-highlight-1 h-8' : 'bg-gray-4'
+        className={`w-[5px] rounded-full transition-all duration-200 ${
+          index === activeStep
+            ? 'h-10 bg-blue-highlight-dark-1'
+            : 'h-[5px] bg-blue-5-transparency-30'
         }`}
       />
     ))}

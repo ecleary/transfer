@@ -1,5 +1,4 @@
 import { Button, Typography } from '@/components/ui'
-import { Stepper } from './Stepper'
 import { TransferForm } from './TransferForm'
 
 type TransferCardProps = {
@@ -13,15 +12,7 @@ export const TransferCard = ({ onSubmit, onStartOver }: TransferCardProps) => (
       Transfer
     </Typography>
 
-    <div className="flex gap-6">
-      <div className="pt-4">
-        <Stepper activeStep={-1} />
-      </div>
-
-      <div className="flex-1">
-        <TransferForm />
-      </div>
-    </div>
+    <TransferForm />
 
     <div className="flex justify-end gap-3 mt-6">
       <Button variant="secondary" onClick={onStartOver}>
