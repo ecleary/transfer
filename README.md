@@ -50,6 +50,24 @@ This project uses [Biome](https://biomejs.dev/) for linting and formatting. Key 
 
 Run `pnpm lint` to check and auto-fix style issues.
 
+## Design Decisions
+
+### Guiding Principle
+
+This implementation prioritizes the **PDF instructions** as the authoritative specification, while incorporating **Figma design details** for styling and visual fidelity where they don't conflict with the stated requirements.
+
+### PDF vs. Figma Discrepancies
+
+The provided PDF instructions and Figma designs contain notable discrepancies. Below we document these differences and our resolution approach:
+
+| Area | PDF Specification | Figma Design | Our Approach |
+|------|-------------------|--------------|--------------|
+| **Field order** | Asset → From → To → Amount/Fee → Memo | From → Asset → Amount → To → Memo | Follow PDF order |
+| **From field filters** | Vault tabs with account counts | Simple vault list (no tabs) | Follow PDF (vault tabs) |
+| **From field options** | Account name, vault, balance, USD value | Vault names only | Follow PDF (show balances) |
+
+**Rationale:** The PDF represents explicit, written requirements from the assessment. When specifications conflict, documented instructions take precedence over visual mockups.
+
 ## Architectural Decisions
 
 ### State-Based Screen Switching vs. Routing
@@ -68,3 +86,25 @@ This application uses simple React state to switch between the Transfer form and
 - Multiple independent pages (Dashboard, Settings, History)
 - Deep-linking or shareable URLs
 - Browser back/forward navigation requirements
+
+### Custom Accordion-Select Components
+
+The form fields use custom accordion-select components built with Radix primitives rather than Shadcn's standard `Accordion` or `Select` components.
+
+**Rationale:**
+
+- The design requires a hybrid behavior: accordion-style expansion with select-style option picking
+- Shadcn's `Accordion` doesn't support the dropdown/popover-style panel positioning
+- Shadcn's `Select` doesn't support the accordion trigger row layout with labels
+- Custom components allow precise control over focus management, keyboard navigation, and styling
+
+### Icon Library (Lucide React)
+
+All icons use [lucide-react](https://lucide.dev/) rather than inline SVGs or multiple icon libraries.
+
+**Rationale:**
+
+- Consistent icon style and sizing across the application
+- Tree-shakeable imports (only bundles icons actually used)
+- Well-maintained library with React-first API
+- Matches the aesthetic of Shadcn/Radix ecosystem

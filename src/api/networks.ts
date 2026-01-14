@@ -1,6 +1,6 @@
 import { simulateApiRequest } from './utils'
 
-interface Network {
+export interface Network {
   id: string
   name: string
 }

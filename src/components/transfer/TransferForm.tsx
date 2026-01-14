@@ -1,15 +1,51 @@
 import type { FocusEvent } from 'react'
 import { useState } from 'react'
+import type { Address, Asset } from '@/api'
 import { Typography } from '@/components/ui'
+import { AssetSelector } from './AssetSelector'
 import { FormFieldRow } from './FormFieldRow'
+import type { FromSelection } from './FromSelector'
+import { FromSelector } from './FromSelector'
 import { Stepper } from './Stepper'
+import { ToSelector } from './ToSelector'
+
+type OpenField = 'asset' | 'from' | 'to' | null
 
 export const TransferForm = () => {
   const [activeStep, setActiveStep] = useState<number>(-1)
+  const [openField, setOpenField] = useState<OpenField>(null)
+
+  const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null)
+  const [selectedFrom, setSelectedFrom] = useState<FromSelection | null>(null)
+  const [selectedTo, setSelectedTo] = useState<Address | null>(null)
 
   const handleFormBlur = (event: FocusEvent<HTMLDivElement>) => {
     const isFocusLeavingForm = !event.currentTarget.contains(event.relatedTarget)
-    if (isFocusLeavingForm) setActiveStep(-1)
+    if (isFocusLeavingForm) {
+      setActiveStep(-1)
+    }
+  }
+
+  const handleAssetChange = (asset: Asset) => {
+    setSelectedAsset(asset)
+    // Clear dependent selections when asset changes
+    setSelectedFrom(null)
+    setSelectedTo(null)
+  }
+
+  const handleFromChange = (from: FromSelection) => {
+    setSelectedFrom(from)
+    // Clear dependent selection when from changes
+    setSelectedTo(null)
+  }
+
+  const handleFieldToggle = (field: OpenField, step: number) => {
+    if (openField === field) {
+      setOpenField(null)
+    } else {
+      setOpenField(field)
+      setActiveStep(step)
+    }
   }
 
   return (
@@ -21,25 +57,39 @@ export const TransferForm = () => {
       </div>
 
       <div className="flex-1 flex flex-col">
-        <FormFieldRow label="Asset" onFocus={() => setActiveStep(0)}>
-          <Typography variant="body" className="text-gray-1">
-            Select asset
-          </Typography>
-        </FormFieldRow>
+        <AssetSelector
+          value={selectedAsset}
+          onChange={handleAssetChange}
+          isOpen={openField === 'asset'}
+          onToggle={() => handleFieldToggle('asset', 0)}
+          onClose={() => setOpenField(null)}
+          onFocus={() => setActiveStep(0)}
+        />
 
-        <FormFieldRow label="From" onFocus={() => setActiveStep(1)}>
-          <Typography variant="body" className="text-gray-1">
-            Select source
-          </Typography>
-        </FormFieldRow>
+        <FromSelector
+          value={selectedFrom}
+          onChange={handleFromChange}
+          selectedAsset={selectedAsset}
+          isOpen={openField === 'from'}
+          onToggle={() => handleFieldToggle('from', 1)}
+          onClose={() => setOpenField(null)}
+          onFocus={() => setActiveStep(1)}
+          disabled={!selectedAsset}
+        />
 
-        <FormFieldRow label="To" onFocus={() => setActiveStep(2)}>
-          <Typography variant="body" className="text-gray-1">
-            Select destination
-          </Typography>
-        </FormFieldRow>
+        <ToSelector
+          value={selectedTo}
+          onChange={setSelectedTo}
+          selectedAsset={selectedAsset}
+          selectedFrom={selectedFrom}
+          isOpen={openField === 'to'}
+          onToggle={() => handleFieldToggle('to', 2)}
+          onClose={() => setOpenField(null)}
+          onFocus={() => setActiveStep(2)}
+          disabled={!selectedAsset || !selectedFrom}
+        />
 
-        <FormFieldRow label="Amount" onFocus={() => setActiveStep(3)}>
+        <FormFieldRow label="Amount" onFocus={() => setActiveStep(3)} disabled={!selectedTo}>
           <div className="flex flex-col gap-1">
             <Typography variant="body" className="text-gray-1">
               0.00
@@ -55,7 +105,7 @@ export const TransferForm = () => {
           </div>
         </FormFieldRow>
 
-        <FormFieldRow label="Memo" onFocus={() => setActiveStep(4)}>
+        <FormFieldRow label="Memo" onFocus={() => setActiveStep(4)} disabled={!selectedTo}>
           <Typography variant="body" className="text-gray-1">
             Enter a memo
           </Typography>
