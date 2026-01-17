@@ -1,7 +1,10 @@
+import { useForm } from '@tanstack/react-form'
 import type { FocusEvent } from 'react'
 import { useState } from 'react'
 import type { Address, Asset } from '@/api'
 import { Typography } from '@/components/ui'
+import { transferFormDefaultValues } from '@/schemas'
+import { AmountField } from './AmountField'
 import { AssetSelector } from './AssetSelector'
 import { FormFieldRow } from './FormFieldRow'
 import type { FromSelection } from './FromSelector'
@@ -12,12 +15,21 @@ import { ToSelector } from './ToSelector'
 type OpenField = 'asset' | 'from' | 'to' | null
 
 export const TransferForm = () => {
+  // UI state for stepper and accordion fields
   const [activeStep, setActiveStep] = useState<number>(-1)
   const [openField, setOpenField] = useState<OpenField>(null)
 
-  const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null)
-  const [selectedFrom, setSelectedFrom] = useState<FromSelection | null>(null)
-  const [selectedTo, setSelectedTo] = useState<Address | null>(null)
+  // TanStack Form for form state management
+  const form = useForm({
+    defaultValues: transferFormDefaultValues,
+    onSubmit: async ({ value }) => {
+      // TODO: Phase 5 - Wire up to parent's onSubmit and call submitTransfer API
+      console.log('Form submitted:', value)
+    },
+  })
+
+  // Get current form values for dependent field logic
+  const { asset: selectedAsset, from: selectedFrom, to: selectedTo, amount } = form.state.values
 
   const handleFormBlur = (event: FocusEvent<HTMLDivElement>) => {
     const isFocusLeavingForm = !event.currentTarget.contains(event.relatedTarget)
@@ -27,16 +39,25 @@ export const TransferForm = () => {
   }
 
   const handleAssetChange = (asset: Asset) => {
-    setSelectedAsset(asset)
+    form.setFieldValue('asset', asset)
     // Clear dependent selections when asset changes
-    setSelectedFrom(null)
-    setSelectedTo(null)
+    form.setFieldValue('from', null)
+    form.setFieldValue('to', null)
+    form.setFieldValue('amount', '')
   }
 
   const handleFromChange = (from: FromSelection) => {
-    setSelectedFrom(from)
+    form.setFieldValue('from', from)
     // Clear dependent selection when from changes
-    setSelectedTo(null)
+    form.setFieldValue('to', null)
+  }
+
+  const handleToChange = (to: Address) => {
+    form.setFieldValue('to', to)
+  }
+
+  const handleAmountChange = (value: string) => {
+    form.setFieldValue('amount', value)
   }
 
   const handleFieldToggle = (field: OpenField, step: number) => {
@@ -79,7 +100,7 @@ export const TransferForm = () => {
 
         <ToSelector
           value={selectedTo}
-          onChange={setSelectedTo}
+          onChange={handleToChange}
           selectedAsset={selectedAsset}
           selectedFrom={selectedFrom}
           isOpen={openField === 'to'}
@@ -89,21 +110,14 @@ export const TransferForm = () => {
           disabled={!selectedAsset || !selectedFrom}
         />
 
-        <FormFieldRow label="Amount" onFocus={() => setActiveStep(3)} disabled={!selectedTo}>
-          <div className="flex flex-col gap-1">
-            <Typography variant="body" className="text-gray-1">
-              0.00
-            </Typography>
-            <div className="flex items-center gap-4 text-sm">
-              <Typography variant="caption" className="text-gray-1">
-                Fee
-              </Typography>
-              <Typography variant="caption" className="text-gray-1">
-                --
-              </Typography>
-            </div>
-          </div>
-        </FormFieldRow>
+        <AmountField
+          value={amount}
+          onChange={handleAmountChange}
+          selectedAsset={selectedAsset}
+          selectedFrom={selectedFrom}
+          disabled={!selectedTo}
+          onFocus={() => setActiveStep(3)}
+        />
 
         <FormFieldRow label="Memo" onFocus={() => setActiveStep(4)} disabled={!selectedTo}>
           <Typography variant="body" className="text-gray-1">

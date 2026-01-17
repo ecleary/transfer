@@ -1,6 +1,6 @@
 import { simulateApiRequest } from './utils'
 
-export interface Asset {
+interface AssetShape {
   decimals: number
   id: string
   networkId: string
@@ -10,7 +10,7 @@ export interface Asset {
   symbol: string
 }
 
-const assets: Asset[] = [
+const assetsConstant = [
   {
     id: 'avax:Sj7NVE3jXTbJvwFAiu7OEUo_8g8ctXMG/native',
     decimals: 9,
@@ -67,9 +67,16 @@ const assets: Asset[] = [
     symbol: 'BTC',
     networkId: 'bip122:000000000933ea01ad0ee984209779baaec3ced90fa3f408719526f8d77f4943',
   },
-]
+] as const satisfies readonly AssetShape[]
+
+export type CoinGeckoId = (typeof assetsConstant)[number]['coinGeckoId']
+
+export type Asset = Omit<AssetShape, 'coinGeckoId'> & {
+  coinGeckoId: CoinGeckoId
+}
 
 /**
  * Fetches all assets
  */
+const assets: Asset[] = [...assetsConstant]
 export const fetchAssets = () => simulateApiRequest(assets)
