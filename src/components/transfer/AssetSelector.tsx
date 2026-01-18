@@ -13,6 +13,7 @@ type AssetSelectorProps = {
   onToggle: () => void
   onClose: () => void
   onFocus?: () => void
+  disabled?: boolean
 }
 
 export const AssetSelector = ({
@@ -22,6 +23,7 @@ export const AssetSelector = ({
   onToggle,
   onClose,
   onFocus,
+  disabled = false,
 }: AssetSelectorProps) => {
   const [searchQuery, setSearchQuery] = useState('')
   const { data: assets, isLoading, error } = useAssets()
@@ -68,6 +70,7 @@ export const AssetSelector = ({
       onToggle={onToggle}
       onClose={onClose}
       onFocus={onFocus}
+      disabled={disabled}
       isLoading={isLoading}
       error={error ? 'Error loading assets' : null}
     >

@@ -6,13 +6,8 @@ type Screen = 'form' | 'success'
 const App = () => {
   const [screen, setScreen] = useState<Screen>('form')
 
-  const handleSubmit = () => {
+  const handleSubmitSuccess = () => {
     setScreen('success')
-  }
-
-  const handleStartOver = () => {
-    // TODO: Add confirmation modal in later phase
-    setScreen('form')
   }
 
   const handleNewRequest = () => {
@@ -27,7 +22,7 @@ const App = () => {
   return (
     <div className="min-h-screen bg-gradient-background flex items-center justify-center p-8">
       {screen === 'form' ? (
-        <TransferCard onSubmit={handleSubmit} onStartOver={handleStartOver} />
+        <TransferCard onSubmitSuccess={handleSubmitSuccess} />
       ) : (
         <SuccessScreen onNewRequest={handleNewRequest} onViewTransaction={handleViewTransaction} />
       )}
