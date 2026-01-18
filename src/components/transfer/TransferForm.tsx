@@ -111,8 +111,8 @@ export const TransferForm = () => {
         />
 
         <AmountField
-          value={amount}
-          onChange={handleAmountChange}
+          tokenAmount={amount}
+          onTokenAmountChange={handleAmountChange}
           selectedAsset={selectedAsset}
           selectedFrom={selectedFrom}
           disabled={!selectedTo}

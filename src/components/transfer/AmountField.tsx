@@ -1,19 +1,23 @@
-import { Circle, Info } from 'lucide-react'
+import { Circle, DollarSign, Info } from 'lucide-react'
 import type { ChangeEvent } from 'react'
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { formatUnits } from 'viem'
 import type { Asset } from '@/api'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui'
 import { cn } from '@/components/utils'
 import { useFee, usePrice } from '@/hooks'
+import { formatWithSeparators, isValidDecimalInput, removeFormatting, usdToToken } from '@/utils'
 import type { FromSelection } from './FromSelector'
 
 const DEFAULT_TOKEN_DECIMALS = 18
 const USD_DECIMAL_PLACES = 2
 const MAX_ERROR_DISPLAY_DECIMALS = 6
 
+type InputMode = 'token' | 'usd'
+
 type AmountFieldProps = {
-  value: string
-  onChange: (value: string) => void
+  tokenAmount: string
+  onTokenAmountChange: (value: string) => void
   selectedAsset: Asset | null
   selectedFrom: FromSelection | null
   disabled?: boolean
@@ -21,8 +25,8 @@ type AmountFieldProps = {
 }
 
 export const AmountField = ({
-  value,
-  onChange,
+  tokenAmount,
+  onTokenAmountChange,
   selectedAsset,
   selectedFrom,
   disabled = false,
@@ -30,6 +34,8 @@ export const AmountField = ({
 }: AmountFieldProps) => {
   const [isFocused, setIsFocused] = useState(false)
   const [hasImageError, setHasImageError] = useState(false)
+  const [inputMode, setInputMode] = useState<InputMode>('token')
+  const [displayValue, setDisplayValue] = useState('')
 
   const { data: fee, isLoading: feeLoading } = useFee(selectedAsset?.id)
   const { data: price } = usePrice(selectedAsset?.coinGeckoId)
@@ -45,43 +51,114 @@ export const AmountField = ({
 
   const availableAmount = Math.max(0, balanceNumber - feeNumber)
 
+  // USD values are for display only — float precision is acceptable (rounded for display)
   const balanceUsd = price ? balanceNumber * price : 0
   const availableUsd = price ? availableAmount * price : 0
 
-  const handleMaxClick = () => {
+  const tokenAmountNumber = Number(tokenAmount) || 0
+
+  // Sync display value when token value changes externally or mode switches
+  useEffect(() => {
+    if (isFocused) return // Don't update while user is typing
+
+    if (inputMode === 'token') {
+      setDisplayValue(tokenAmountNumber ? formatWithSeparators(tokenAmountNumber, decimals) : '')
+    } else if (price) {
+      const usdEquivalent = tokenAmountNumber * price
+      setDisplayValue(usdEquivalent ? formatWithSeparators(usdEquivalent, USD_DECIMAL_PLACES) : '')
+    }
+  }, [tokenAmountNumber, inputMode, price, decimals, isFocused])
+
+  const handleModeToggle = useCallback(() => {
+    if (!price) return // Can't toggle without price data
+
+    if (inputMode === 'token') {
+      setInputMode('usd')
+      const usdEquivalent = tokenAmountNumber * price
+      setDisplayValue(usdEquivalent ? formatWithSeparators(usdEquivalent, USD_DECIMAL_PLACES) : '')
+    } else {
+      setInputMode('token')
+      setDisplayValue(tokenAmountNumber ? formatWithSeparators(tokenAmountNumber, decimals) : '')
+    }
+  }, [inputMode, tokenAmountNumber, price, decimals])
+
+  const handleMaxClick = useCallback(() => {
     if (disabled || !fee) return
     const maxAmount = BigInt(balance) - BigInt(fee)
     if (maxAmount <= 0n) {
-      onChange('0')
+      onTokenAmountChange('0')
+      setDisplayValue('0')
     } else {
-      onChange(formatUnits(maxAmount, decimals))
-    }
-  }
+      const maxTokenValue = formatUnits(maxAmount, decimals)
+      onTokenAmountChange(maxTokenValue)
 
-  const handleInputChange = ({ target: { value: inputValue } }: ChangeEvent<HTMLInputElement>) => {
-    if (inputValue === '') {
-      onChange('')
-      return
+      if (inputMode === 'usd' && price) {
+        const maxUsd = Number(maxTokenValue) * price
+        setDisplayValue(formatWithSeparators(maxUsd, USD_DECIMAL_PLACES))
+      } else {
+        setDisplayValue(formatWithSeparators(Number(maxTokenValue), decimals))
+      }
     }
-    const validDecimalPattern = new RegExp(`^\\d*\\.?\\d{0,${decimals}}$`)
-    if (validDecimalPattern.test(inputValue)) {
-      onChange(inputValue)
-    }
-  }
+  }, [disabled, fee, balance, decimals, onTokenAmountChange, inputMode, price])
 
-  const amountNumber = Number(value) || 0
-  const isOverBalance = amountNumber > balanceNumber
-  const isOverAvailable = amountNumber > availableAmount
-  const hasValidationError = value !== '' && (isOverBalance || isOverAvailable)
+  const handleInputChange = useCallback(
+    ({ target: { value: inputValue } }: ChangeEvent<HTMLInputElement>) => {
+      const cleanValue = removeFormatting(inputValue)
 
-  const handleFocus = () => {
+      if (cleanValue === '') {
+        onTokenAmountChange('')
+        setDisplayValue('')
+        return
+      }
+
+      const maxDecimals = inputMode === 'usd' ? USD_DECIMAL_PLACES : decimals
+
+      if (!isValidDecimalInput(cleanValue, maxDecimals)) {
+        return // Invalid input, don't update
+      }
+
+      setDisplayValue(cleanValue)
+
+      // Update token value (source of truth)
+      if (inputMode === 'usd' && price) {
+        const usdNum = Number(cleanValue) || 0
+        const tokenValue = usdToToken(usdNum, price, decimals)
+        onTokenAmountChange(tokenValue)
+      } else {
+        onTokenAmountChange(cleanValue)
+      }
+    },
+    [inputMode, decimals, price, onTokenAmountChange],
+  )
+
+  const handleFocus = useCallback(() => {
     setIsFocused(true)
     onFocus?.()
-  }
+    setDisplayValue((prev) => removeFormatting(prev))
+  }, [onFocus])
 
-  const handleBlur = () => {
+  const handleBlur = useCallback(() => {
     setIsFocused(false)
-  }
+
+    const cleanValue = removeFormatting(displayValue)
+    const numValue = Number(cleanValue) || 0
+
+    if (numValue === 0) {
+      setDisplayValue('')
+      return
+    }
+
+    const maxDecimals = inputMode === 'usd' ? USD_DECIMAL_PLACES : decimals
+    setDisplayValue(formatWithSeparators(numValue, maxDecimals))
+  }, [displayValue, inputMode, decimals])
+
+  // Validation
+  const isOverBalance = tokenAmountNumber > balanceNumber
+  const isOverAvailable = tokenAmountNumber > availableAmount
+  const hasValidationError = tokenAmount !== '' && (isOverBalance || isOverAvailable)
+
+  // Can toggle between token and USD modes only if price data is available
+  const canToggleMode = !!price
 
   return (
     <div
@@ -91,7 +168,7 @@ export const AmountField = ({
       )}
     >
       <AmountInputRow
-        value={value}
+        displayValue={displayValue}
         selectedAsset={selectedAsset}
         disabled={disabled}
         isFocused={isFocused}
@@ -99,6 +176,7 @@ export const AmountField = ({
         hasImageError={hasImageError}
         feeLoading={feeLoading}
         fee={fee}
+        inputMode={inputMode}
         onInputChange={handleInputChange}
         onFocus={handleFocus}
         onBlur={handleBlur}
@@ -111,6 +189,9 @@ export const AmountField = ({
         balanceUsd={balanceUsd}
         balanceNumber={balanceNumber}
         symbol={selectedAsset?.symbol}
+        inputMode={inputMode}
+        canToggle={canToggleMode}
+        onToggle={handleModeToggle}
       />
 
       {isFocused && availableUsd > 0 && <MaxTransactionHelper availableUsd={availableUsd} />}
@@ -118,7 +199,7 @@ export const AmountField = ({
       {hasValidationError && (
         <ValidationError
           isOverBalance={isOverBalance}
-          amountNumber={amountNumber}
+          amountNumber={tokenAmountNumber}
           availableAmount={availableAmount}
           decimals={decimals}
           symbol={selectedAsset?.symbol}
@@ -157,8 +238,15 @@ const AssetBadge = ({ asset, hasImageError, onImageError }: AssetBadgeProps) => 
   </div>
 )
 
+const UsdBadge = () => (
+  <div className="flex items-center gap-1.5 px-2 py-1 bg-gray-5/30 rounded-lg">
+    <DollarSign className="w-4 h-4 text-gray-1" />
+    <span className="text-[14px] font-medium text-blue-1">USD</span>
+  </div>
+)
+
 type AmountInputRowProps = {
-  value: string
+  displayValue: string
   selectedAsset: Asset | null
   disabled: boolean
   isFocused: boolean
@@ -166,6 +254,7 @@ type AmountInputRowProps = {
   hasImageError: boolean
   feeLoading: boolean
   fee: string | undefined
+  inputMode: InputMode
   onInputChange: (event: ChangeEvent<HTMLInputElement>) => void
   onFocus: () => void
   onBlur: () => void
@@ -174,7 +263,7 @@ type AmountInputRowProps = {
 }
 
 const AmountInputRow = ({
-  value,
+  displayValue,
   selectedAsset,
   disabled,
   isFocused,
@@ -182,6 +271,7 @@ const AmountInputRow = ({
   hasImageError,
   feeLoading,
   fee,
+  inputMode,
   onInputChange,
   onFocus,
   onBlur,
@@ -208,7 +298,7 @@ const AmountInputRow = ({
           type="text"
           inputMode="decimal"
           placeholder="0.00"
-          value={value}
+          value={displayValue}
           onChange={onInputChange}
           onFocus={onFocus}
           onBlur={onBlur}
@@ -220,30 +310,43 @@ const AmountInputRow = ({
           )}
         />
 
-        {selectedAsset && (
-          <AssetBadge
-            asset={selectedAsset}
-            hasImageError={hasImageError}
-            onImageError={onImageError}
-          />
+        {inputMode === 'usd' ? (
+          <UsdBadge />
+        ) : (
+          selectedAsset && (
+            <AssetBadge
+              asset={selectedAsset}
+              hasImageError={hasImageError}
+              onImageError={onImageError}
+            />
+          )
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={onMaxClick}
-        disabled={disabled || feeLoading || !fee}
-        className={cn(
-          'h-10 px-4 rounded-[9px]',
-          'bg-blue-highlight-dark-1 text-white',
-          'text-[14px] font-semibold',
-          'hover:bg-blue-highlight-dark-1/90',
-          'disabled:opacity-50 disabled:cursor-not-allowed',
-          'transition-colors',
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={onMaxClick}
+            disabled={disabled || feeLoading || !fee}
+            className={cn(
+              'h-10 px-4 rounded-[9px]',
+              'bg-blue-highlight-dark-1 text-white',
+              'text-[14px] font-semibold',
+              'hover:bg-blue-highlight-dark-1/90',
+              'disabled:opacity-50 disabled:cursor-not-allowed',
+              'transition-colors',
+            )}
+          >
+            MAX
+          </button>
+        </TooltipTrigger>
+        {(feeLoading || !fee) && (
+          <TooltipContent>
+            {feeLoading ? 'Calculating fee...' : 'Fee unavailable'}
+          </TooltipContent>
         )}
-      >
-        MAX
-      </button>
+      </Tooltip>
     </div>
   </div>
 )
@@ -253,6 +356,9 @@ type AvailableBalanceRowProps = {
   balanceUsd: number
   balanceNumber: number
   symbol: string | undefined
+  inputMode: InputMode
+  canToggle: boolean
+  onToggle: () => void
 }
 
 const AvailableBalanceRow = ({
@@ -260,6 +366,9 @@ const AvailableBalanceRow = ({
   balanceUsd,
   balanceNumber,
   symbol,
+  inputMode,
+  canToggle,
+  onToggle,
 }: AvailableBalanceRowProps) => (
   <div className="flex items-start mt-2">
     <div className="w-24 shrink-0" />
@@ -268,14 +377,21 @@ const AvailableBalanceRow = ({
         <span className="text-gray-1">Available</span>
         <span className="text-gray-1">
           {price
-            ? `$ ${balanceUsd.toLocaleString(undefined, { minimumFractionDigits: USD_DECIMAL_PLACES, maximumFractionDigits: USD_DECIMAL_PLACES })}`
+            ? `$${balanceUsd.toLocaleString('en-US', { minimumFractionDigits: USD_DECIMAL_PLACES, maximumFractionDigits: USD_DECIMAL_PLACES })}`
             : '--'}{' '}
-          ≈ {balanceNumber.toLocaleString()} {symbol ?? ''}
+          ≈ {balanceNumber.toLocaleString('en-US')} {symbol ?? ''}
         </span>
       </div>
-      {/* TODO: Phase 4b - Implement "Amt. in USD" toggle */}
-      <button type="button" className="text-blue-highlight-dark-1 hover:underline" disabled>
-        Amt. in USD
+      <button
+        type="button"
+        onClick={onToggle}
+        disabled={!canToggle}
+        className={cn(
+          'text-blue-highlight-dark-1 hover:underline',
+          !canToggle && 'opacity-50 cursor-not-allowed',
+        )}
+      >
+        {inputMode === 'usd' ? `Amt. in ${symbol ?? 'Token'}` : 'Amt. in USD'}
       </button>
     </div>
   </div>
@@ -290,8 +406,8 @@ const MaxTransactionHelper = ({ availableUsd }: MaxTransactionHelperProps) => (
     <div className="w-24 shrink-0" />
     <div className="flex items-center gap-1 text-[12px] font-medium text-gold-highlight-dark-1">
       <span>
-        You can send up to ${' '}
-        {availableUsd.toLocaleString(undefined, {
+        You can send up to $
+        {availableUsd.toLocaleString('en-US', {
           minimumFractionDigits: USD_DECIMAL_PLACES,
           maximumFractionDigits: USD_DECIMAL_PLACES,
         })}{' '}
@@ -349,7 +465,7 @@ const FeeDisplayRow = ({ feeLoading, fee, feeFormatted, symbol }: FeeDisplayRowP
         <span className="text-[16px] font-medium text-gray-1">Loading...</span>
       ) : fee ? (
         <span className="text-[16px] font-medium text-blue-highlight-dark-1">
-          {Number(feeFormatted).toLocaleString()} {symbol ?? ''}
+          {Number(feeFormatted).toLocaleString('en-US')} {symbol ?? ''}
         </span>
       ) : (
         <span className="text-[16px] font-medium text-gray-1">--</span>

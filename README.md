@@ -2,6 +2,21 @@
 
 A cryptocurrency transfer interface built with React, TanStack Form, TanStack Query, and Tailwind CSS.
 
+## Table of Contents
+
+- [Tech Stack](#tech-stack)
+- [Getting Started](#getting-started)
+- [Project Structure](#project-structure)
+- [Code Style](#code-style)
+- [Design Decisions](#design-decisions)
+  - [Guiding Principle](#guiding-principle)
+  - [PDF vs. Figma Discrepancies](#pdf-vs-figma-discrepancies)
+  - [Amount Field – USD Input Mode](#amount-field--usd-input-mode)
+- [Architectural Decisions](#architectural-decisions)
+  - [State-Based Screen Switching vs. Routing](#state-based-screen-switching-vs-routing)
+  - [Custom Accordion-Select Components](#custom-accordion-select-components)
+  - [Icon Library (Lucide React)](#icon-library-lucide-react)
+
 ## Tech Stack
 
 - **React 19** – UI framework
@@ -67,6 +82,20 @@ The provided PDF instructions and Figma designs contain notable discrepancies. B
 | **From field options** | Account name, vault, balance, USD value | Vault names only | Follow PDF (show balances) |
 
 **Rationale:** The PDF represents explicit, written requirements from the assessment. When specifications conflict, documented instructions take precedence over visual mockups.
+
+### Amount Field – USD Input Mode
+
+The Amount field supports bidirectional input: users can enter values in either token or USD mode. The following decisions were made where the Figma designs were unclear or incorrect:
+
+| Area | Figma | Our Approach | Rationale |
+|------|-------|--------------|-----------|
+| **USD mode label** | Shows "USDT" | Use "USD" | USDT is a stablecoin, not actual USD; using "USD" is semantically correct |
+| **Currency symbol spacing** | `$ 100.00` (with space) | `$100.00` (no space) | Standard US currency formatting has no space after the dollar sign |
+| **Number formatting** | Inconsistent (some European format) | US format consistently | Period for decimal, comma for thousands (e.g., `1,234.56`) |
+| **Fee display in USD mode** | Not specified | Always show in native token | Fees are paid in the native token, not USD |
+| **Helper text visibility** | Inconsistent across mockups | Show when Amount field is focused | Provides contextual guidance during input |
+| **Toggle when no price data** | Not specified | Disable toggle, stay in token mode | Cannot convert without price data |
+| **Input digit limits** | Not specified | 12 whole digits, 2 decimals (USD) or asset decimals (token) | Prevents unreasonably large values while supporting realistic amounts |
 
 ## Architectural Decisions
 
