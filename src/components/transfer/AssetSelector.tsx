@@ -73,12 +73,13 @@ export const AssetSelector = ({
       disabled={disabled}
       isLoading={isLoading}
       error={error ? 'Error loading assets' : null}
+      loadingText="Loading assets..."
     >
       <div className="p-3">
         <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="Search assets..." />
       </div>
 
-      <div className="max-h-[300px] overflow-y-auto pb-2">
+      <div className="flex flex-col gap-[10px] px-2 pb-2">
         {filteredAssets.length === 0 ? (
           <div className="px-4 py-3 text-center text-gray-1 text-[14px]">No assets found</div>
         ) : (
@@ -153,13 +154,12 @@ const AssetOption = ({ asset, networkName, isSelected, onClick }: AssetOptionPro
     type="button"
     onClick={onClick}
     className={cn(
-      'w-full flex items-center gap-3 px-4 py-3 mx-2',
+      'w-full h-[55px] flex items-center gap-3 px-4',
       'rounded-[9px] text-left',
       'transition-colors',
       'focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-highlight-dark-1',
       isSelected ? 'bg-blue-highlight-4' : 'hover:bg-white/40',
     )}
-    style={{ width: 'calc(100% - 16px)' }}
   >
     <AssetDisplay asset={asset} networkName={networkName} />
   </button>

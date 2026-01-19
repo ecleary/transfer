@@ -83,7 +83,7 @@ export const FromSelector = ({
   return (
     <AccordionSelect
       label="From"
-      value={value ? <SelectedFromDisplay selection={value} asset={selectedAsset} /> : undefined}
+      value={value ? <SelectedFromDisplay selection={value} /> : undefined}
       placeholder="Select source"
       isOpen={isOpen}
       onToggle={onToggle}
@@ -92,6 +92,7 @@ export const FromSelector = ({
       disabled={disabled}
       isLoading={isLoading}
       error={error ? 'Error loading accounts' : null}
+      loadingText="Loading accounts..."
     >
       <FilterTabs tabs={vaultTabs} activeTab={activeVaultId} onTabChange={setActiveVaultId} />
 
@@ -103,7 +104,7 @@ export const FromSelector = ({
         />
       </div>
 
-      <div className="max-h-[300px] overflow-y-auto pb-2">
+      <div className="flex flex-col gap-[10px] px-2 pb-2">
         {filteredAccounts.length === 0 ? (
           <div className="px-4 py-3 text-center text-gray-1 text-[14px]">No accounts found</div>
         ) : (
@@ -127,21 +128,14 @@ export const FromSelector = ({
 
 type SelectedFromDisplayProps = {
   selection: FromSelection
-  asset: Asset | null
 }
 
-const SelectedFromDisplay = ({ selection, asset }: SelectedFromDisplayProps) => {
-  const formattedBalance = asset ? formatUnits(BigInt(selection.balance), asset.decimals) : '0'
-
-  return (
-    <div className="flex flex-col">
-      <span className="text-[16px] font-medium text-blue-1">{selection.account.name}</span>
-      <span className="text-[12px] font-medium text-gray-1">
-        {selection.vault.name} · {Number(formattedBalance).toLocaleString()} {asset?.symbol ?? ''}
-      </span>
-    </div>
-  )
-}
+const SelectedFromDisplay = ({ selection }: SelectedFromDisplayProps) => (
+  <div className="flex flex-col">
+    <span className="text-[16px] font-medium text-blue-1">{selection.account.name}</span>
+    <span className="text-[12px] font-medium text-gray-1">{selection.vault.name}</span>
+  </div>
+)
 
 type AccountOptionProps = {
   account: Account
@@ -185,13 +179,12 @@ const AccountOption = ({
       type="button"
       onClick={handleClick}
       className={cn(
-        'w-full flex items-center justify-between px-4 py-3 mx-2',
+        'w-full h-[55px] flex items-center justify-between px-4',
         'rounded-[9px] text-left',
         'transition-colors',
         'focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-highlight-dark-1',
         isSelected ? 'bg-blue-highlight-4' : 'hover:bg-white/40',
       )}
-      style={{ width: 'calc(100% - 16px)' }}
     >
       <div className="flex flex-col">
         <span className="text-[16px] font-medium text-blue-1">{account.name}</span>

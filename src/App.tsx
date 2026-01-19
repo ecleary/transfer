@@ -21,7 +21,7 @@ const App = () => {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center p-8"
+      className="min-h-screen flex justify-center pt-[50px]"
       style={{ background: 'var(--color-gradient-background)' }}
     >
       {screen === 'form' ? (

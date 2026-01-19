@@ -82,8 +82,10 @@ The provided PDF instructions and Figma designs contain notable discrepancies. B
 | **Field order** | Asset → From → To → Amount/Fee → Memo | From → Asset → Amount → To → Memo | Follow PDF order |
 | **From field filters** | Vault tabs with account counts | Simple vault list (no tabs) | Follow PDF (vault tabs) |
 | **From field options** | Account name, vault, balance, USD value | Vault names only | Follow PDF (show balances) |
+| **Asset list balances** | Asset is selected first (no source yet) | Shows balance for each asset | No balances (PDF order means source not yet selected) |
+| **From collapsed display** | Account name + Vault name | Vault name only | Follow PDF format |
 
-**Rationale:** The PDF represents explicit, written requirements from the assessment. When specifications conflict, documented instructions take precedence over visual mockups.
+**Rationale:** The PDF represents explicit, written requirements for the assessment. When specifications conflict, documented instructions take precedence over visual mockups.
 
 ### Amount Field – USD Input Mode
 

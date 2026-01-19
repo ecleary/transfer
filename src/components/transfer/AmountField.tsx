@@ -163,8 +163,11 @@ export const AmountField = ({
   return (
     <div
       className={cn(
-        'flex flex-col h-[136px] py-[15px] px-[25px] rounded-xl',
+        'flex flex-col h-[136px] py-[15px] px-[25px] rounded-[12px]',
         'bg-white/40 border border-blue-5-transparency-15',
+        'transition-all duration-200',
+        !disabled && 'hover:bg-white',
+        isFocused && 'shadow-[0_4px_20px_0_rgba(104,129,153,0.3),0_0_40px_0_rgba(104,129,153,0.3)]',
         disabled && 'opacity-50 cursor-not-allowed',
       )}
     >

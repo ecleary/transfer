@@ -106,6 +106,7 @@ export const ToSelector = ({
       disabled={disabled}
       isLoading={isLoading && !!networkId && !!vaultId}
       error={error ? 'Error loading addresses' : null}
+      loadingText="Loading addresses..."
     >
       <FilterTabs tabs={tabsWithCounts} activeTab={activeFilter} onTabChange={setActiveFilter} />
 
@@ -117,7 +118,7 @@ export const ToSelector = ({
         />
       </div>
 
-      <div className="max-h-[300px] overflow-y-auto pb-2">
+      <div className="flex flex-col gap-[10px] px-2 pb-2">
         {filteredAddresses.length === 0 ? (
           <div className="px-4 py-3 text-center text-gray-1 text-[14px]">No addresses found</div>
         ) : (
@@ -159,13 +160,12 @@ const AddressOption = ({ address, isSelected, onClick }: AddressOptionProps) => 
     type="button"
     onClick={onClick}
     className={cn(
-      'w-full flex items-center gap-3 px-4 py-3 mx-2',
+      'w-full h-[55px] flex items-center gap-3 px-4',
       'rounded-[9px] text-left',
       'transition-colors',
       'focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-highlight-dark-1',
       isSelected ? 'bg-blue-highlight-4' : 'hover:bg-white/40',
     )}
-    style={{ width: 'calc(100% - 16px)' }}
   >
     <AddressTypeIcon address={address} />
     <div className="flex flex-col flex-1 min-w-0">
