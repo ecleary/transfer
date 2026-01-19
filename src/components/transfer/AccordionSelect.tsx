@@ -88,16 +88,17 @@ export const AccordionSelect = ({
         onFocus={onFocus}
         disabled={disabled}
         className={cn(
-          'w-full flex items-center justify-between py-4 border-b border-gray-5 cursor-pointer',
+          'w-full h-[80px] flex items-center justify-between cursor-pointer',
+          'py-[15px] px-[25px] rounded-xl',
+          'bg-white/40 border border-blue-5-transparency-15',
           'focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-highlight-dark-1 focus-visible:ring-offset-2',
-          'transition-colors bg-transparent text-left',
+          'transition-colors text-left',
           disabled && 'opacity-50 cursor-not-allowed',
-          isOpen && 'border-b-transparent',
         )}
       >
-        <div className="flex items-start flex-1">
+        <div className="flex items-center flex-1">
           <div className="w-24 shrink-0">
-            <span className="text-[14px] leading-[17px] font-medium text-gray-1">{label}</span>
+            <span className="text-[20px] leading-[21px] font-semibold text-blue-1">{label}</span>
           </div>
           <div className="flex-1">
             {isLoading ? (

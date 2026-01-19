@@ -20,7 +20,10 @@ const App = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-background flex items-center justify-center p-8">
+    <div
+      className="min-h-screen flex items-center justify-center p-8"
+      style={{ background: 'var(--color-gradient-background)' }}
+    >
       {screen === 'form' ? (
         <TransferCard onSubmitSuccess={handleSubmitSuccess} />
       ) : (

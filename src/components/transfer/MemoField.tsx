@@ -26,10 +26,16 @@ export const MemoField = ({ value, onChange, disabled = false, onFocus }: MemoFi
   const handleBlur = () => setIsFocused(false)
 
   return (
-    <div className={cn('flex flex-col py-4', disabled && 'opacity-50 pointer-events-none')}>
-      <div className="flex items-start">
-        <div className="w-24 shrink-0 pt-2">
-          <span className="text-[14px] leading-[17px] font-medium text-gray-1">Memo</span>
+    <div
+      className={cn(
+        'flex flex-col h-[80px] py-[15px] px-[25px] rounded-xl',
+        'bg-white/40 border border-blue-5-transparency-15',
+        disabled && 'opacity-50 cursor-not-allowed',
+      )}
+    >
+      <div className="flex items-center">
+        <div className="w-24 shrink-0">
+          <span className="text-[20px] leading-[21px] font-semibold text-blue-1">Memo</span>
         </div>
 
         <div className="flex-1">

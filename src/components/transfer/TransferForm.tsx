@@ -4,6 +4,7 @@ import { forwardRef, useImperativeHandle, useState } from 'react'
 import { parseUnits } from 'viem'
 import type { Address, Asset } from '@/api'
 import { submitTransfer } from '@/api'
+import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui'
 import { transferFormDefaultValues } from '@/schemas'
 import { AmountField } from './AmountField'
 import { AssetSelector } from './AssetSelector'
@@ -20,6 +21,7 @@ type TransferFormProps = {
   onSubmitSuccess: () => void
   isSubmitting: boolean
   onSubmittingChange: (isSubmitting: boolean) => void
+  onStartOverClick: () => void
 }
 
 export type TransferFormHandle = {
@@ -29,7 +31,7 @@ export type TransferFormHandle = {
 
 export const TransferForm = forwardRef(
   (
-    { onSubmitSuccess, isSubmitting, onSubmittingChange }: TransferFormProps,
+    { onSubmitSuccess, isSubmitting, onSubmittingChange, onStartOverClick }: TransferFormProps,
     ref: Ref<TransferFormHandle>,
   ) => {
     const [activeStep, setActiveStep] = useState<number>(-1)
@@ -141,15 +143,19 @@ export const TransferForm = forwardRef(
     }
 
     return (
-      <div className="flex flex-col">
-        {/* TODO: Remove this suppression once child inputs naturally handle focus/blur */}
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: onBlur captures events bubbling from child inputs */}
-        <div className="flex gap-6" onBlur={handleFormBlur}>
-          <div className="pt-4">
+      // TODO: Remove this suppression once child inputs naturally handle focus/blur
+      // biome-ignore lint/a11y/noStaticElementInteractions: onBlur captures events bubbling from child inputs
+      <div className="flex flex-col" onBlur={handleFormBlur}>
+        <div className="w-[1190px] h-[36px]">
+          <h2 className="text-[30px] leading-[120%] font-semibold text-blue-1">Transfer</h2>
+        </div>
+
+        <div className="flex">
+          <div className="w-[202px] shrink-0 pt-[20px]">
             <Stepper activeStep={activeStep} />
           </div>
 
-          <div className="flex-1 flex flex-col">
+          <div className="w-[786px] shrink-0 pt-[20px] flex flex-col gap-[15px]">
             <AssetSelector
               value={selectedAsset}
               onChange={handleAssetChange}
@@ -198,12 +204,39 @@ export const TransferForm = forwardRef(
               disabled={isSubmitting}
               onFocus={() => setActiveStep(4)}
             />
-          </div>
-        </div>
 
-        {submitError && (
-          <ErrorBanner message={submitError} onDismiss={clearSubmitError} className="mt-4" />
-        )}
+            {submitError && (
+              <ErrorBanner message={submitError} onDismiss={clearSubmitError} className="mt-4" />
+            )}
+
+            <div className="flex justify-end gap-3 mt-[5px]">
+              <Button
+                variant="secondary"
+                onClick={onStartOverClick}
+                disabled={isSubmitting}
+                className="w-[114px] h-[40px]"
+              >
+                Start Over
+              </Button>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="primary"
+                    onClick={() => form.handleSubmit()}
+                    disabled={isSubmitting}
+                    className="w-[156px] h-[40px]"
+                  >
+                    Submit Transfer
+                  </Button>
+                </TooltipTrigger>
+                {isSubmitting && <TooltipContent>Submitting transfer...</TooltipContent>}
+              </Tooltip>
+            </div>
+          </div>
+
+          <div className="w-[202px] shrink-0" />
+        </div>
       </div>
     )
   },

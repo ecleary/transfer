@@ -163,8 +163,9 @@ export const AmountField = ({
   return (
     <div
       className={cn(
-        'flex flex-col py-4 border-b border-gray-5',
-        disabled && 'opacity-50 pointer-events-none',
+        'flex flex-col h-[136px] py-[15px] px-[25px] rounded-xl',
+        'bg-white/40 border border-blue-5-transparency-15',
+        disabled && 'opacity-50 cursor-not-allowed',
       )}
     >
       <AmountInputRow
@@ -280,7 +281,7 @@ const AmountInputRow = ({
 }: AmountInputRowProps) => (
   <div className="flex items-start">
     <div className="w-24 shrink-0 pt-2">
-      <span className="text-[14px] leading-[17px] font-medium text-gray-1">Amount</span>
+      <span className="text-[20px] leading-[21px] font-semibold text-blue-1">Amount</span>
     </div>
 
     <div className="flex-1 flex items-center gap-2">
@@ -342,9 +343,7 @@ const AmountInputRow = ({
           </button>
         </TooltipTrigger>
         {(feeLoading || !fee) && (
-          <TooltipContent>
-            {feeLoading ? 'Calculating fee...' : 'Fee unavailable'}
-          </TooltipContent>
+          <TooltipContent>{feeLoading ? 'Calculating fee...' : 'Fee unavailable'}</TooltipContent>
         )}
       </Tooltip>
     </div>
@@ -456,7 +455,7 @@ const FeeDisplayRow = ({ feeLoading, fee, feeFormatted, symbol }: FeeDisplayRowP
   <div className="flex items-start mt-3">
     <div className="w-24 shrink-0">
       <div className="flex items-center gap-1">
-        <span className="text-[14px] leading-[17px] font-medium text-gray-1">Fee</span>
+        <span className="text-[16px] leading-[120%] font-semibold text-blue-1">Fee</span>
         <Info className="w-3 h-3 text-gray-1" />
       </div>
     </div>
