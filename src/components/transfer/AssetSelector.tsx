@@ -15,6 +15,8 @@ type AssetSelectorProps = {
   onClose: () => void
   onFocus?: () => void
   disabled?: boolean
+  validationError?: string
+  onClearValidationError?: () => void
 }
 
 export const AssetSelector = ({
@@ -25,6 +27,8 @@ export const AssetSelector = ({
   onClose,
   onFocus,
   disabled = false,
+  validationError,
+  onClearValidationError,
 }: AssetSelectorProps) => {
   const [searchQuery, setSearchQuery] = useState('')
   const { data: assets, isLoading, error } = useAssets()
@@ -77,6 +81,8 @@ export const AssetSelector = ({
       isLoading={isLoading}
       error={error ? 'Error loading assets' : null}
       loadingText="Loading assets..."
+      validationError={validationError}
+      onClearValidationError={onClearValidationError}
     >
       <div className="pb-[15px]">
         <SearchInput value={searchQuery} onChange={setSearchQuery} />

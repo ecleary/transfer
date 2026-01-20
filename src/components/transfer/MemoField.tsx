@@ -9,13 +9,22 @@ type MemoFieldProps = {
   onChange: (value: string) => void
   disabled?: boolean
   onFocus?: () => void
+  error?: string
 }
 
-export const MemoField = ({ value, onChange, disabled = false, onFocus }: MemoFieldProps) => {
+export const MemoField = ({
+  value,
+  onChange,
+  disabled = false,
+  onFocus,
+  error,
+}: MemoFieldProps) => {
   const inputRef = useRef<HTMLInputElement>(null)
   const [isFocused, setIsFocused] = useState(false)
 
   const isOverLimit = value.length > MAX_MEMO_LENGTH
+  // Length error takes priority over external error
+  const hasError = isOverLimit || !!error
 
   const handleChange = ({ target: { value } }: ChangeEvent<HTMLInputElement>) => onChange(value)
 
@@ -47,7 +56,8 @@ export const MemoField = ({ value, onChange, disabled = false, onFocus }: MemoFi
     // biome-ignore lint/a11y/useKeyWithClickEvents: Keyboard users Tab to input directly
     <div
       className={cn(
-        'flex flex-col h-[80px] py-[15px] px-[25px] rounded-[12px]',
+        'flex flex-col pt-[20px] pb-[15px] px-[25px] rounded-[12px]',
+        hasError ? 'h-[106px]' : 'h-[80px]',
         'bg-white/40 border border-blue-5-transparency-15',
         'transition-all duration-200',
         !disabled && 'hover:bg-white cursor-pointer',
@@ -57,18 +67,18 @@ export const MemoField = ({ value, onChange, disabled = false, onFocus }: MemoFi
       onClick={handleContainerClick}
       onMouseDown={handleContainerMouseDown}
     >
-      <div className="flex items-center">
-        <div className="w-[175px] shrink-0">
+      <div className="flex items-start">
+        <div className="w-[175px] shrink-0 h-[40px] flex items-center">
           <span className="text-[20px] leading-[21px] font-semibold text-blue-1">Memo</span>
         </div>
 
         <div className="flex-1">
           <div
             className={cn(
-              'flex items-center h-10 px-3',
-              'border rounded-[9px] bg-white',
+              'flex items-center h-[40px] px-3',
+              'border rounded-[9px] bg-transparent',
               isFocused ? 'border-gray-1' : 'border-blue-5-transparency-30',
-              isOverLimit && 'border-red-highlight-1',
+              hasError && 'border-red-highlight-1',
             )}
           >
             <input
@@ -88,14 +98,19 @@ export const MemoField = ({ value, onChange, disabled = false, onFocus }: MemoFi
             />
           </div>
 
-          {isOverLimit && (
-            <div className="flex items-center justify-between mt-1.5">
+          {hasError && (
+            <div
+              className="flex items-center justify-between mt-1.5 animate-in fade-in duration-150"
+              style={{ animationDelay: '200ms', animationFillMode: 'backwards' }}
+            >
               <span className="text-[12px] font-medium text-red-highlight-1">
-                Memo exceeds maximum length
+                {isOverLimit ? 'Memo exceeds maximum length' : error}
               </span>
-              <span className="text-[12px] font-medium text-red-highlight-1">
-                {value.length}/{MAX_MEMO_LENGTH}
-              </span>
+              {isOverLimit && (
+                <span className="text-[12px] font-medium text-red-highlight-1">
+                  {value.length}/{MAX_MEMO_LENGTH}
+                </span>
+              )}
             </div>
           )}
         </div>

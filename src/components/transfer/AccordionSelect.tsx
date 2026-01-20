@@ -20,6 +20,8 @@ type AccordionSelectProps = {
   isLoading?: boolean
   error?: string | null
   loadingText?: string
+  validationError?: string
+  onClearValidationError?: () => void
 }
 
 export const AccordionSelect = ({
@@ -35,6 +37,8 @@ export const AccordionSelect = ({
   isLoading = false,
   error = null,
   loadingText = 'Loading...',
+  validationError,
+  onClearValidationError,
 }: AccordionSelectProps) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -81,6 +85,13 @@ export const AccordionSelect = ({
       triggerRef.current?.focus()
     }
   }, [isOpen, isFocused])
+
+  // Clear validation error when accordion is opened (user is actively selecting)
+  useEffect(() => {
+    if (isOpen && validationError) {
+      onClearValidationError?.()
+    }
+  }, [isOpen, validationError, onClearValidationError])
 
   const handleTriggerClick = () => {
     if (disabled || !canExpand) return
@@ -129,6 +140,8 @@ export const AccordionSelect = ({
   }
 
   const isExpanded = isOpen && canExpand
+  // Show validation error only when collapsed (hide when expanded as user is selecting)
+  const showValidationError = !!validationError && !isExpanded
 
   return (
     <div
@@ -153,20 +166,38 @@ export const AccordionSelect = ({
         onFocus={handleFocus}
         disabled={disabled}
         className={cn(
-          'w-full h-[80px] flex items-center justify-between',
-          'py-[15px] px-[25px]',
+          'w-full flex flex-col',
+          showValidationError ? 'h-[106px]' : 'h-[80px]',
+          'pt-[20px] pb-[15px] px-[25px]',
           'focus:outline-none',
           'text-left',
+          'transition-all duration-200',
           disabled || !canExpand ? 'cursor-not-allowed' : 'cursor-pointer',
         )}
       >
-        <div className="flex items-center flex-1">
-          <div className="w-[175px] shrink-0">
+        <div className="flex items-start w-full">
+          <div className="w-[175px] shrink-0 h-[40px] flex items-center">
             <span className="text-[20px] leading-[21px] font-semibold text-blue-1">{label}</span>
           </div>
-          <div className="flex-1">{renderContent()}</div>
+
+          <div className="flex-1">
+            <div className="flex items-center justify-between h-[40px]">
+              <div className="flex items-center h-full">{renderContent()}</div>
+              <div className="flex items-center h-full">{renderRightIcon()}</div>
+            </div>
+
+            {showValidationError && (
+              <div
+                className="flex items-center mt-1.5 animate-in fade-in duration-150"
+                style={{ animationDelay: '200ms', animationFillMode: 'backwards' }}
+              >
+                <span className="text-[12px] font-medium text-red-highlight-1">
+                  {validationError}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
-        {renderRightIcon()}
       </button>
 
       {/* biome-ignore lint/a11y/noStaticElementInteractions: Focus management, not user interaction */}

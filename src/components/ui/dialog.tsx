@@ -24,11 +24,16 @@ const DialogOverlay = ({ className, ...props }: ComponentProps<typeof DialogPrim
   <DialogPrimitive.Overlay
     data-slot="dialog-overlay"
     className={cn(
-      'fixed inset-0 z-50 bg-black/50',
+      'fixed inset-0 z-50',
+      'backdrop-blur-[15px]',
       'data-[state=open]:animate-in data-[state=closed]:animate-out',
       'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+      'duration-300',
       className,
     )}
+    style={{
+      background: 'linear-gradient(180deg, rgba(144, 160, 175, 0.6) 0%, rgba(208, 210, 211, 0.6) 100%)',
+    }}
     {...props}
   />
 )
@@ -46,13 +51,16 @@ export const DialogContent = ({
     <DialogPrimitive.Content
       data-slot="dialog-content"
       className={cn(
-        'fixed top-[50%] left-[50%] z-50 w-full max-w-md',
+        'fixed top-[50%] left-[50%] z-50',
         'translate-x-[-50%] translate-y-[-50%]',
-        'bg-white rounded-2xl border border-gray-5 p-6 shadow-lg',
+        'w-[685px] rounded-[20px]',
+        'py-[25px] px-[50px]',
+        'bg-gray-soft-2',
+        'shadow-[0_4px_20px_0_rgba(104,129,153,0.3),0_0_40px_0_rgba(104,129,153,0.3)]',
+        'backdrop-blur-[40px]',
         'data-[state=open]:animate-in data-[state=closed]:animate-out',
         'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-        'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
-        'duration-200 outline-none',
+        'duration-300 outline-none',
         className,
       )}
       {...props}
@@ -79,7 +87,7 @@ export const DialogContent = ({
 export const DialogHeader = ({ className, ...props }: ComponentProps<'div'>) => (
   <div
     data-slot="dialog-header"
-    className={cn('flex flex-col gap-2 text-center', className)}
+    className={cn('flex flex-col items-center gap-[20px] pt-[25px] text-center', className)}
     {...props}
   />
 )
@@ -87,7 +95,7 @@ export const DialogHeader = ({ className, ...props }: ComponentProps<'div'>) => 
 export const DialogFooter = ({ className, ...props }: ComponentProps<'div'>) => (
   <div
     data-slot="dialog-footer"
-    className={cn('flex justify-center gap-3 mt-4', className)}
+    className={cn('flex justify-center gap-[15px] mt-[25px] pb-[25px]', className)}
     {...props}
   />
 )
@@ -98,7 +106,7 @@ export const DialogTitle = ({
 }: ComponentProps<typeof DialogPrimitive.Title>) => (
   <DialogPrimitive.Title
     data-slot="dialog-title"
-    className={cn('text-xl font-semibold text-blue-1', className)}
+    className={cn('text-[40px] leading-[120%] font-semibold text-blue-1 text-center', className)}
     {...props}
   />
 )
@@ -109,7 +117,7 @@ export const DialogDescription = ({
 }: ComponentProps<typeof DialogPrimitive.Description>) => (
   <DialogPrimitive.Description
     data-slot="dialog-description"
-    className={cn('text-sm text-gray-1', className)}
+    className={cn('text-[16px] leading-[120%] font-medium text-gray-1 text-center', className)}
     {...props}
   />
 )

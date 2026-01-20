@@ -38,21 +38,83 @@ export const TransferForm = forwardRef(
     const [hoveredStep, setHoveredStep] = useState<number>(-1)
     const [openField, setOpenField] = useState<OpenField>(null)
     const [submitError, setSubmitError] = useState<string | null>(null)
+    const [assetError, setAssetError] = useState<string | null>(null)
+    const [fromError, setFromError] = useState<string | null>(null)
+    const [toError, setToError] = useState<string | null>(null)
+    const [amountError, setAmountError] = useState<string | null>(null)
+    const [memoError, setMemoError] = useState<string | null>(null)
+    // Track validation state from AmountField (single source of truth)
+    const [hasAmountValidationError, setHasAmountValidationError] = useState(false)
 
     const clearSubmitError = () => setSubmitError(null)
+    const clearAssetError = () => setAssetError(null)
+    const clearFromError = () => setFromError(null)
+    const clearToError = () => setToError(null)
+    const clearAmountError = () => setAmountError(null)
+    const clearMemoError = () => setMemoError(null)
 
     const form = useForm({
       defaultValues: transferFormDefaultValues,
       onSubmit: async ({ value: { asset, from, to, amount, memo } }) => {
         clearSubmitError()
+        clearAssetError()
+        clearFromError()
+        clearToError()
+        clearAmountError()
+        clearMemoError()
 
-        if (!asset || !from || !to || !amount || !memo) {
-          setSubmitError('Please fill in all required fields.')
+        // Track if there are validation errors
+        let hasValidationErrors = false
+
+        // Check each field and set appropriate error
+        if (!asset) {
+          setAssetError('Asset required')
+          hasValidationErrors = true
+        }
+
+        if (!from) {
+          setFromError('Source required')
+          hasValidationErrors = true
+        }
+
+        if (!to) {
+          setToError('Destination required')
+          hasValidationErrors = true
+        }
+
+        // Check amount required
+        const isAmountMissing = !amount || Number(amount) === 0
+        if (isAmountMissing) {
+          setAmountError('Amount required')
+          hasValidationErrors = true
+        }
+
+        // Check if AmountField has validation errors (insufficient balance, fee errors, etc.)
+        // AmountField is the single source of truth for these validations
+        if (hasAmountValidationError) {
+          hasValidationErrors = true
+        }
+
+        // Check memo validation
+        const isMemoOverLimit = memo.length > 256
+        const isMemoMissing = !memo.trim()
+
+        if (isMemoOverLimit) {
+          // Error is already shown inline in MemoField, just prevent submission
+          hasValidationErrors = true
+        } else if (isMemoMissing) {
+          setMemoError('Memo required')
+          hasValidationErrors = true
+        }
+
+        if (hasValidationErrors) {
+          // Don't show generic error banner for validation errors
           return
         }
 
-        if (memo.length > 256) {
-          setSubmitError('Memo exceeds maximum length of 256 characters.')
+        // At this point, we've validated all required fields are present
+        // TypeScript doesn't narrow after checking hasValidationErrors, so we guard again
+        if (!asset || !from || !to || !amount) {
           return
         }
 
@@ -78,13 +140,10 @@ export const TransferForm = forwardRef(
       },
     })
 
-    const {
-      asset: selectedAsset,
-      from: selectedFrom,
-      to: selectedTo,
-      amount,
-      memo,
-    } = form.state.values
+    const selectedAsset = form.state.values.asset
+    const selectedFrom = form.state.values.from
+    const selectedTo = form.state.values.to
+    const amount = form.state.values.amount
 
     useImperativeHandle(ref, () => ({
       submit: () => form.handleSubmit(),
@@ -93,6 +152,11 @@ export const TransferForm = forwardRef(
         setActiveStep(-1)
         setOpenField(null)
         clearSubmitError()
+        clearAssetError()
+        clearFromError()
+        clearToError()
+        clearAmountError()
+        clearMemoError()
       },
     }))
 
@@ -112,6 +176,7 @@ export const TransferForm = forwardRef(
       form.setFieldValue('to', null)
       form.setFieldValue('amount', '')
       clearSubmitError()
+      clearAssetError()
     }
 
     const handleFromChange = (from: FromSelection) => {
@@ -119,21 +184,19 @@ export const TransferForm = forwardRef(
       // Clear dependent selection when from changes
       form.setFieldValue('to', null)
       clearSubmitError()
+      clearFromError()
     }
 
     const handleToChange = (to: Address) => {
       form.setFieldValue('to', to)
       clearSubmitError()
+      clearToError()
     }
 
     const handleAmountChange = (value: string) => {
       form.setFieldValue('amount', value)
       clearSubmitError()
-    }
-
-    const handleMemoChange = (value: string) => {
-      form.setFieldValue('memo', value)
-      clearSubmitError()
+      clearAmountError()
     }
 
     const handleFieldToggle = (field: OpenField, step: number) => {
@@ -168,6 +231,8 @@ export const TransferForm = forwardRef(
                 onClose={() => setOpenField(null)}
                 onFocus={() => setActiveStep(0)}
                 disabled={isSubmitting}
+                validationError={assetError ?? undefined}
+                onClearValidationError={clearAssetError}
               />
             </div>
 
@@ -182,6 +247,8 @@ export const TransferForm = forwardRef(
                 onClose={() => setOpenField(null)}
                 onFocus={() => setActiveStep(1)}
                 disabled={!selectedAsset || isSubmitting}
+                validationError={fromError ?? undefined}
+                onClearValidationError={clearFromError}
               />
             </div>
 
@@ -197,6 +264,8 @@ export const TransferForm = forwardRef(
                 onClose={() => setOpenField(null)}
                 onFocus={() => setActiveStep(2)}
                 disabled={!selectedAsset || !selectedFrom || isSubmitting}
+                validationError={toError ?? undefined}
+                onClearValidationError={clearToError}
               />
             </div>
 
@@ -209,17 +278,28 @@ export const TransferForm = forwardRef(
                 selectedFrom={selectedFrom}
                 disabled={!selectedFrom || isSubmitting}
                 onFocus={() => setActiveStep(3)}
+                error={amountError ?? undefined}
+                onValidationChange={setHasAmountValidationError}
               />
             </div>
 
             {/* biome-ignore lint/a11y/noStaticElementInteractions: Visual feedback for stepper */}
             <div onMouseEnter={() => setHoveredStep(4)} onMouseLeave={() => setHoveredStep(-1)}>
-              <MemoField
-                value={memo}
-                onChange={handleMemoChange}
-                disabled={isSubmitting}
-                onFocus={() => setActiveStep(4)}
-              />
+              <form.Field name="memo">
+                {(field) => (
+                  <MemoField
+                    value={field.state.value}
+                    onChange={(value) => {
+                      field.handleChange(value)
+                      clearSubmitError()
+                      clearMemoError()
+                    }}
+                    disabled={isSubmitting}
+                    onFocus={() => setActiveStep(4)}
+                    error={memoError ?? undefined}
+                  />
+                )}
+              </form.Field>
             </div>
 
             {submitError && (

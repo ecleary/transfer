@@ -3,17 +3,21 @@ import { formatUnits, parseUnits } from 'viem'
 const MAX_WHOLE_DIGITS = 12
 const PRICE_PRECISION = 18
 
+const ADDRESS_TRUNCATE_START = 13
+const ADDRESS_TRUNCATE_END = 13
+const ADDRESS_TRUNCATE_THRESHOLD = ADDRESS_TRUNCATE_START + ADDRESS_TRUNCATE_END
+
 /**
  * Formats a number with thousand separators (US locale)
  * @param value - The numeric value to format
  * @param maxDecimals - Maximum decimal places to display
  * @returns Formatted string with commas (e.g., "1,234.56")
  */
-export const formatWithSeparators = (value: number, maxDecimals: number) => {
+export const formatWithSeparators = (value: number, maxDecimals: number, minDecimals = 0) => {
   if (value === 0) return ''
 
   return value.toLocaleString('en-US', {
-    minimumFractionDigits: 0,
+    minimumFractionDigits: minDecimals,
     maximumFractionDigits: maxDecimals,
   })
 }
@@ -55,4 +59,16 @@ export const usdToToken = (usdValue: number, price: number, decimals: number) =>
   const tokenScaled = (usdScaled * 10n ** BigInt(decimals)) / priceScaled
 
   return formatUnits(tokenScaled, decimals)
+}
+
+/**
+ * Formats a blockchain address for display.
+ * Short addresses (≤26 chars) are shown in full.
+ * Long addresses show first 13 + "...." + last 13 characters.
+ * @param address - The full blockchain address
+ * @returns Formatted address string
+ */
+export const formatAddress = (address: string) => {
+  if (address.length <= ADDRESS_TRUNCATE_THRESHOLD) return address
+  return `${address.slice(0, ADDRESS_TRUNCATE_START)}....${address.slice(-ADDRESS_TRUNCATE_END)}`
 }

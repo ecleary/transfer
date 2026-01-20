@@ -1,4 +1,4 @@
-import { Button, Typography } from '@/components/ui'
+import { Button } from '@/components/ui'
 
 type SuccessScreenProps = {
   onNewRequest: () => void
@@ -6,37 +6,53 @@ type SuccessScreenProps = {
 }
 
 export const SuccessScreen = ({ onNewRequest, onViewTransaction }: SuccessScreenProps) => (
-  <div className="w-full max-w-2xl bg-white rounded-2xl border border-[var(--card-border)] shadow-[var(--card-shadow)] p-8">
-    <div className="flex flex-col items-center justify-center py-12">
-      {/* Decorative circles – animation is a stretch goal */}
-      <div className="relative w-32 h-32 mb-8">
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="w-20 h-20 rounded-full border-2 border-blue-highlight-3 opacity-60" />
-        </div>
-        <div className="absolute inset-0 flex items-center justify-center translate-x-4">
-          <div className="w-20 h-20 rounded-full border-2 border-blue-highlight-3 opacity-40" />
-        </div>
-      </div>
+  <div className="flex flex-col items-center justify-center">
+    {/* Decorative circles – animation is a stretch goal */}
+    <div className="relative w-[177px] h-[119px] mb-[35px]">
+      {/* Blurred ellipse on the left */}
+      <div
+        className="absolute w-[130px] h-[72px] rounded-full bg-blue-highlight-2"
+        style={{ top: '23px', left: '-22px', filter: 'blur(43px)' }}
+      />
+      {/* Left circle - dashed, 40% opacity */}
+      <div
+        className="absolute w-[93px] h-[93px] rounded-full border border-blue-4 opacity-40"
+        style={{ top: '13px', left: '26px', borderStyle: 'dashed' }}
+      />
+      {/* Middle circle - dashed (finer), 70% opacity */}
+      <div
+        className="absolute w-[93px] h-[93px] rounded-full border border-blue-4 opacity-70"
+        style={{ top: '13px', left: '55px', borderStyle: 'dashed' }}
+      />
+      {/* Right circle - solid, 100% opacity */}
+      <div
+        className="absolute w-[93px] h-[93px] rounded-full border border-blue-4"
+        style={{ top: '13px', left: '84px' }}
+      />
+    </div>
 
-      <Typography variant="h3" className="text-blue-1 text-center mb-4">
-        Transaction
-        <br />
-        Successfully Created!
-      </Typography>
+    {/* Title */}
+    <h1 className="text-[40px] font-semibold leading-[120%] text-blue-1 text-center mb-[20px]">
+      Transaction
+      <br />
+      Successfully Created!
+    </h1>
 
-      <Typography variant="body" className="text-gray-1 text-center mb-8 max-w-sm">
-        Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque et pharetra lectus, ut
-        rhoncus velit.
-      </Typography>
+    {/* Description */}
+    <p className="text-[16px] font-medium leading-[120%] text-gray-1 text-center mb-[25px]">
+      Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+      <br />
+      Pellentesque et pharetra lectus, ut rhoncus velit.
+    </p>
 
-      <div className="flex gap-4">
-        <Button variant="secondary" onClick={onViewTransaction}>
-          View Transaction
-        </Button>
-        <Button variant="primary" onClick={onNewRequest}>
-          New Request
-        </Button>
-      </div>
+    {/* Action buttons */}
+    <div className="flex gap-[15px]">
+      <Button variant="secondary" onClick={onViewTransaction} className="w-[218px] h-[45px]">
+        View Transaction
+      </Button>
+      <Button variant="primary" onClick={onNewRequest} className="w-[218px] h-[45px]">
+        New Request
+      </Button>
     </div>
   </div>
 )

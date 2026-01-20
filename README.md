@@ -82,8 +82,11 @@ The provided PDF instructions and Figma designs contain notable discrepancies. B
 | **From field filters** | Vault tabs with account counts | Simple vault list (no tabs) | Follow PDF (vault tabs) |
 | **From field options** | Account name, vault, balance, USD value | Vault names only | Follow PDF (show balances) |
 | **Asset list balances** | Asset is selected first (no source yet) | Shows balance for each asset | No balances (PDF order means source not yet selected) |
-| **From collapsed display** | Account name + Vault name | Vault name only | Follow PDF format |
 | **Filter tab info icon** | No info icon shown | Info icon in filter tab container | Omit info icon (follow PDF) |
+| **From collapsed display** | Account name + Vault name | Vault name only | Follow PDF format |
+| **To collapsed display** | Name + Network (no icon) | Icon + Name + Network | Omit icon (follow PDF) |
+| **Fee info icon** | No info icon shown | Info icon after "Fee" label | Omit info icon (follow PDF) |
+| **Max transaction helper** | Not shown | "You can send up to $X..." message | Omit helper text (follow PDF) |
 
 **Rationale:** The PDF represents explicit, written requirements for the assessment. When specifications conflict, documented instructions take precedence over visual mockups.
 
@@ -121,6 +124,11 @@ The following decisions were made where neither the PDF nor Figma provided speci
 | **Empty Search Results** | Styling | `text-[14px] text-gray-1` | Subdued; doesn't compete with primary content |
 | **Filter Tab Hover** | Unselected hover | `bg-blue-highlight-5` background | Similar but subtler color compared to selected tab |
 | **List Item Loading** | Balance loading in From field | `text-[14px] text-blue-5` + spinner icon | Consistent color with other loading states; sized to match nearby text |
+| **Collapsed Accordion** | Tab focus on hidden content | `inert` attribute when collapsed | Prevents keyboard users from tabbing into hidden list items |
+| **Focus Ring Styling** | Ring clipping in overflow containers | `ring-inset` on list items and filter tabs | Draws ring inside element boundary to avoid clipping |
+| **Accordion Blur Handling** | Focus shadow persistence | `onBlurCapture` at container level | Properly detects focus leaving from any child element |
+| **Amount Validation** | Over balance | Display "Insufficient balance" | Inform user if entered amount is above balance |
+| **Fee Display** | Token denomination | Always displays in native gas token (AVAX/ETH/BTC) | Fees are paid in native token, not transfer token |
 
 ## Architectural Decisions
 

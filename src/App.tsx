@@ -15,7 +15,7 @@ const App = () => {
   }
 
   const handleViewTransaction = () => {
-    // TODO: Implement view transaction functionality
+    // View transaction functionality out of scope for this project
     console.log('View transaction clicked')
   }
 

@@ -25,6 +25,8 @@ type FromSelectorProps = {
   onClose: () => void
   onFocus?: () => void
   disabled?: boolean
+  validationError?: string
+  onClearValidationError?: () => void
 }
 
 export const FromSelector = ({
@@ -36,6 +38,8 @@ export const FromSelector = ({
   onClose,
   onFocus,
   disabled = false,
+  validationError,
+  onClearValidationError,
 }: FromSelectorProps) => {
   const [activeVaultId, setActiveVaultId] = useState<string>(ALL_VAULTS_FILTER)
 
@@ -84,6 +88,8 @@ export const FromSelector = ({
       isLoading={isLoading}
       error={error ? 'Error loading accounts' : null}
       loadingText="Loading accounts..."
+      validationError={validationError}
+      onClearValidationError={onClearValidationError}
     >
       <div className="pb-[15px]">
         <FilterTabs tabs={vaultTabs} activeTab={activeVaultId} onTabChange={setActiveVaultId} />

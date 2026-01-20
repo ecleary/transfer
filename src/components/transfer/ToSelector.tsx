@@ -1,9 +1,9 @@
-import { CheckCircle, ExternalLink, Vault } from 'lucide-react'
+import { UserRound } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import type { Address, Asset } from '@/api'
+import type { Address, Asset, Network } from '@/api'
 import { cn } from '@/components/utils'
-import { useAddresses } from '@/hooks'
-import { SCROLLBAR_ITEM_THRESHOLD } from '@/utils'
+import { useAddresses, useNetworks } from '@/hooks'
+import { formatAddress, SCROLLBAR_ITEM_THRESHOLD } from '@/utils'
 import { AccordionSelect } from './AccordionSelect'
 import { FilterTabs } from './FilterTabs'
 import type { FromSelection } from './FromSelector'
@@ -41,6 +41,8 @@ type ToSelectorProps = {
   onClose: () => void
   onFocus?: () => void
   disabled?: boolean
+  validationError?: string
+  onClearValidationError?: () => void
 }
 
 export const ToSelector = ({
@@ -53,6 +55,8 @@ export const ToSelector = ({
   onClose,
   onFocus,
   disabled = false,
+  validationError,
+  onClearValidationError,
 }: ToSelectorProps) => {
   const [activeFilter, setActiveFilter] = useState<AddressFilterType>(AddressFilter.All)
 
@@ -60,6 +64,14 @@ export const ToSelector = ({
   const vaultId = selectedFrom?.vault.id
 
   const { data: addresses, isLoading, error } = useAddresses(networkId, vaultId)
+  const { data: networks } = useNetworks()
+
+  const networkMap = useMemo(() => {
+    if (!networks) return new Map<string, Network>()
+    return new Map(networks.map((network) => [network.id, network]))
+  }, [networks])
+
+  const networkName = networkId ? (networkMap.get(networkId)?.name ?? 'Unknown Network') : ''
 
   const filteredAddresses = useMemo(() => {
     if (!addresses) return []
@@ -85,7 +97,7 @@ export const ToSelector = ({
   return (
     <AccordionSelect
       label="To"
-      value={value ? <SelectedToDisplay address={value} /> : undefined}
+      value={value ? <SelectedToDisplay address={value} networkName={networkName} /> : undefined}
       placeholder="Select destination"
       isOpen={isOpen}
       onToggle={onToggle}
@@ -95,6 +107,8 @@ export const ToSelector = ({
       isLoading={isLoading && !!networkId && !!vaultId}
       error={error ? 'Error loading addresses' : null}
       loadingText="Loading addresses..."
+      validationError={validationError}
+      onClearValidationError={onClearValidationError}
     >
       <div className="pb-[15px]">
         <FilterTabs tabs={tabsWithCounts} activeTab={activeFilter} onTabChange={setActiveFilter} />
@@ -110,6 +124,7 @@ export const ToSelector = ({
                 <AddressOption
                   key={address.address}
                   address={address}
+                  networkName={networkName}
                   isSelected={value?.address === address.address}
                   hasScrollbar={hasScrollbar}
                   onClick={() => handleSelect(address)}
@@ -125,30 +140,36 @@ export const ToSelector = ({
 
 type SelectedToDisplayProps = {
   address: Address
+  networkName: string
 }
 
-const SelectedToDisplay = ({ address }: SelectedToDisplayProps) => (
+const SelectedToDisplay = ({ address, networkName }: SelectedToDisplayProps) => (
   <div className="flex flex-col">
     <span className="text-[16px] font-medium text-blue-1">{address.name}</span>
-    <span className="text-[14px] font-medium leading-[120%] text-blue-5 font-mono">
-      {truncateAddress(address.address)}
-    </span>
+    <span className="text-[14px] font-medium leading-[120%] text-blue-5">{networkName}</span>
   </div>
 )
 
 type AddressOptionProps = {
   address: Address
+  networkName: string
   isSelected: boolean
   hasScrollbar: boolean
   onClick: () => void
 }
 
-const AddressOption = ({ address, isSelected, hasScrollbar, onClick }: AddressOptionProps) => (
+const AddressOption = ({
+  address,
+  networkName,
+  isSelected,
+  hasScrollbar,
+  onClick,
+}: AddressOptionProps) => (
   <button
     type="button"
     onClick={onClick}
     className={cn(
-      'h-[55px] flex items-center gap-[10px] p-[10px]',
+      'h-[55px] flex items-center gap-[10px] p-[10px] pr-[10px]',
       hasScrollbar ? 'w-[545px]' : 'w-[559px]',
       'rounded-[9px] text-left cursor-pointer',
       'border transition-colors',
@@ -158,62 +179,19 @@ const AddressOption = ({ address, isSelected, hasScrollbar, onClick }: AddressOp
         : 'bg-white/40 border-transparent hover:bg-white hover:border-blue-5-transparency-15',
     )}
   >
-    <AddressTypeIcon address={address} />
+    <AddressTypeIcon />
     <div className="flex flex-col flex-1 min-w-0">
       <span className="text-[16px] font-semibold leading-[120%] text-blue-1">{address.name}</span>
-      <span className="text-[14px] font-medium leading-[120%] text-blue-5 font-mono truncate">
-        {truncateAddress(address.address)}
-      </span>
+      <span className="text-[14px] font-medium leading-[120%] text-blue-5">{networkName}</span>
     </div>
-    <AddressTypeBadge address={address} />
+    <span className="text-[12px] font-medium leading-[100%] tracking-[0.03em] text-blue-5 shrink-0">
+      {formatAddress(address.address)}
+    </span>
   </button>
 )
 
-const AddressTypeIcon = ({ address }: { address: Address }) => {
-  if (address.isVault) {
-    return (
-      <div className="w-[30px] h-[30px] rounded-full bg-blue-highlight-4 flex items-center justify-center">
-        <Vault className="w-4 h-4 text-blue-highlight-dark-1" />
-      </div>
-    )
-  }
-  if (address.isExternal) {
-    return (
-      <div className="w-[30px] h-[30px] rounded-full bg-gold-highlight-4 flex items-center justify-center">
-        <ExternalLink className="w-4 h-4 text-gold-highlight-dark-1" />
-      </div>
-    )
-  }
-  return (
-    <div className="w-[30px] h-[30px] rounded-full bg-green-highlight-4 flex items-center justify-center">
-      <CheckCircle className="w-4 h-4 text-green-highlight-dark-1" />
-    </div>
-  )
-}
-
-const AddressTypeBadge = ({ address }: { address: Address }) => {
-  if (address.isVault) {
-    return (
-      <span className="text-[10px] font-medium text-blue-highlight-dark-1 bg-blue-highlight-4 px-2 py-0.5 rounded">
-        Vault
-      </span>
-    )
-  }
-  if (address.isExternal) {
-    return (
-      <span className="text-[10px] font-medium text-gold-highlight-dark-1 bg-gold-highlight-4 px-2 py-0.5 rounded">
-        External
-      </span>
-    )
-  }
-  return (
-    <span className="text-[10px] font-medium text-green-highlight-dark-1 bg-green-highlight-4 px-2 py-0.5 rounded">
-      Internal
-    </span>
-  )
-}
-
-const truncateAddress = (address: string) => {
-  if (address.length <= 16) return address
-  return `${address.slice(0, 8)}...${address.slice(-6)}`
-}
+const AddressTypeIcon = () => (
+  <div className="w-[30px] h-[30px] rounded-full bg-blue-5-transparency-15 flex items-center justify-center">
+    <UserRound className="w-3 h-[13.5px] text-blue-1" strokeWidth={2.5} />
+  </div>
+)

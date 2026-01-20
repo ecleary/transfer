@@ -28,15 +28,16 @@ export const StartOverDialog = ({ open, onOpenChange, onConfirm }: StartOverDial
         <DialogHeader>
           <DialogTitle>Start over?</DialogTitle>
           <DialogDescription>
-            This will erase everything you've entered so far. Are you sure you want to reset and
-            start from scratch?
+            This will erase everything you've entered so far.
+            <br />
+            Are you sure you want to reset and start from scratch?
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="secondary" onClick={closeDialog}>
+          <Button variant="secondary" onClick={closeDialog} className="w-[218px] h-[45px]">
             Go back
           </Button>
-          <Button variant="primary" onClick={handleConfirm}>
+          <Button variant="primary" onClick={handleConfirm} className="w-[218px] h-[45px]">
             Yes, start over
           </Button>
         </DialogFooter>

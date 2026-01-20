@@ -80,3 +80,10 @@ export type Asset = Omit<AssetShape, 'coinGeckoId'> & {
  */
 const assets: Asset[] = [...assetsConstant]
 export const fetchAssets = () => simulateApiRequest(assets)
+
+/**
+ * Gets the native gas token for a given network
+ * Native tokens have IDs ending in '/native'
+ */
+export const getNativeTokenForNetwork = (networkId: string): Asset | undefined =>
+  assets.find((asset) => asset.networkId === networkId && asset.id.endsWith('/native'))

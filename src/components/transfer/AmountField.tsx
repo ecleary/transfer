@@ -1,8 +1,8 @@
-import { Circle, DollarSign, Info } from 'lucide-react'
+import { Circle, DollarSign, Loader } from 'lucide-react'
 import type { ChangeEvent, RefObject } from 'react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatUnits } from 'viem'
-import type { Asset } from '@/api'
+import { type Asset, getNativeTokenForNetwork } from '@/api'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui'
 import { cn } from '@/components/utils'
 import { useFee, usePrice } from '@/hooks'
@@ -22,6 +22,8 @@ type AmountFieldProps = {
   selectedFrom: FromSelection | null
   disabled?: boolean
   onFocus?: () => void
+  error?: string
+  onValidationChange?: (hasError: boolean) => void
 }
 
 export const AmountField = ({
@@ -31,57 +33,106 @@ export const AmountField = ({
   selectedFrom,
   disabled = false,
   onFocus,
+  error,
+  onValidationChange,
 }: AmountFieldProps) => {
   const inputRef = useRef<HTMLInputElement>(null)
   const [isFocused, setIsFocused] = useState(false)
   const [hasImageError, setHasImageError] = useState(false)
   const [inputMode, setInputMode] = useState<InputMode>('token')
   const [displayValue, setDisplayValue] = useState('')
+  // Track the actual token value locally to avoid stale closure issues when toggling modes
+  const [localTokenValue, setLocalTokenValue] = useState(0)
 
-  const { data: fee, isLoading: feeLoading } = useFee(selectedAsset?.id)
+  const { data: fee, isLoading: feeLoading, error: feeError } = useFee(selectedAsset?.id)
   const { data: price } = usePrice(selectedAsset?.coinGeckoId)
+
+  const nativeToken = useMemo(
+    () => (selectedAsset ? getNativeTokenForNetwork(selectedAsset.networkId) : undefined),
+    [selectedAsset],
+  )
 
   const balance = selectedFrom?.balance ?? '0'
   const decimals = selectedAsset?.decimals ?? DEFAULT_TOKEN_DECIMALS
+  const nativeDecimals = nativeToken?.decimals ?? DEFAULT_TOKEN_DECIMALS
 
   const balanceFormatted = formatUnits(BigInt(balance), decimals)
   const balanceNumber = Number(balanceFormatted)
 
-  const feeFormatted = fee ? formatUnits(BigInt(fee), decimals) : '0'
-  const feeNumber = Number(feeFormatted)
+  const feeFormatted = fee ? formatUnits(BigInt(fee), nativeDecimals) : '0'
 
-  const availableAmount = Math.max(0, balanceNumber - feeNumber)
+  // Check if selected asset is the native token (fee deducted from same balance)
+  const isNativeToken = selectedAsset?.id.endsWith('/native') ?? false
+
+  // Available amount: only subtract fee if transferring the native token
+  // For non-native tokens, fee is paid in native token, so full balance is available
+  // Use BigInt arithmetic for precision, then convert to Number for display
+  const availableRaw = isNativeToken ? BigInt(balance) - BigInt(fee ?? '0') : BigInt(balance)
+  const availableAmount = Number(formatUnits(availableRaw > 0n ? availableRaw : 0n, decimals))
 
   // USD values are for display only — float precision is acceptable (rounded for display)
-  const balanceUsd = price ? balanceNumber * price : 0
   const availableUsd = price ? availableAmount * price : 0
 
   const tokenAmountNumber = Number(tokenAmount) || 0
 
   // Sync display value when token value changes externally or mode switches
+  // Note: isFocused is intentionally NOT in deps - we don't want this to run when
+  // focus changes, only when the actual data changes. The isFocused check inside
+  // prevents overwriting user input while they're typing.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: isFocused intentionally omitted to prevent effect running on blur
   useEffect(() => {
     if (isFocused) return // Don't update while user is typing
+
+    // Sync local token value with prop (for form resets, etc.)
+    setLocalTokenValue(tokenAmountNumber)
 
     if (inputMode === 'token') {
       setDisplayValue(tokenAmountNumber ? formatWithSeparators(tokenAmountNumber, decimals) : '')
     } else if (price) {
       const usdEquivalent = tokenAmountNumber * price
-      setDisplayValue(usdEquivalent ? formatWithSeparators(usdEquivalent, USD_DECIMAL_PLACES) : '')
+      setDisplayValue(
+        usdEquivalent
+          ? formatWithSeparators(usdEquivalent, USD_DECIMAL_PLACES, USD_DECIMAL_PLACES)
+          : '',
+      )
     }
-  }, [tokenAmountNumber, inputMode, price, decimals, isFocused])
+  }, [tokenAmountNumber, inputMode, price, decimals])
 
   const handleModeToggle = useCallback(() => {
     if (!price) return // Can't toggle without price data
 
     if (inputMode === 'token') {
+      // Switching to USD mode: convert current token value to USD for display
+      // Read from input to get the latest user-entered value
+      const currentDisplayValue = inputRef.current?.value ?? ''
+      const cleanValue = removeFormatting(currentDisplayValue)
+      const tokenValue = Number(cleanValue) || 0
+      // Store the current token value before switching
+      setLocalTokenValue(tokenValue)
+      const usdEquivalent = tokenValue * price
       setInputMode('usd')
-      const usdEquivalent = tokenAmountNumber * price
-      setDisplayValue(usdEquivalent ? formatWithSeparators(usdEquivalent, USD_DECIMAL_PLACES) : '')
+      // Don't add thousand separators while focused - formatting happens on blur
+      if (isFocused) {
+        setDisplayValue(usdEquivalent ? usdEquivalent.toFixed(USD_DECIMAL_PLACES) : '')
+      } else {
+        setDisplayValue(
+          usdEquivalent
+            ? formatWithSeparators(usdEquivalent, USD_DECIMAL_PLACES, USD_DECIMAL_PLACES)
+            : '',
+        )
+      }
     } else {
+      // Switching back to token mode: use localTokenValue (stored before switching to USD)
+      // This avoids precision loss from USD → token conversion
       setInputMode('token')
-      setDisplayValue(tokenAmountNumber ? formatWithSeparators(tokenAmountNumber, decimals) : '')
+      // Don't add thousand separators while focused - formatting happens on blur
+      if (isFocused) {
+        setDisplayValue(localTokenValue ? String(localTokenValue) : '')
+      } else {
+        setDisplayValue(localTokenValue ? formatWithSeparators(localTokenValue, decimals) : '')
+      }
     }
-  }, [inputMode, tokenAmountNumber, price, decimals])
+  }, [inputMode, price, decimals, localTokenValue, isFocused])
 
   const handleMaxClick = useCallback(() => {
     if (disabled || !fee) return
@@ -89,15 +140,18 @@ export const AmountField = ({
     if (maxAmount <= 0n) {
       onTokenAmountChange('0')
       setDisplayValue('0')
+      setLocalTokenValue(0)
     } else {
       const maxTokenValue = formatUnits(maxAmount, decimals)
+      const maxTokenNum = Number(maxTokenValue)
       onTokenAmountChange(maxTokenValue)
+      setLocalTokenValue(maxTokenNum)
 
       if (inputMode === 'usd' && price) {
-        const maxUsd = Number(maxTokenValue) * price
-        setDisplayValue(formatWithSeparators(maxUsd, USD_DECIMAL_PLACES))
+        const maxUsd = maxTokenNum * price
+        setDisplayValue(formatWithSeparators(maxUsd, USD_DECIMAL_PLACES, USD_DECIMAL_PLACES))
       } else {
-        setDisplayValue(formatWithSeparators(Number(maxTokenValue), decimals))
+        setDisplayValue(formatWithSeparators(maxTokenNum, decimals))
       }
     }
   }, [disabled, fee, balance, decimals, onTokenAmountChange, inputMode, price])
@@ -109,6 +163,7 @@ export const AmountField = ({
       if (cleanValue === '') {
         onTokenAmountChange('')
         setDisplayValue('')
+        setLocalTokenValue(0)
         return
       }
 
@@ -124,9 +179,12 @@ export const AmountField = ({
       if (inputMode === 'usd' && price) {
         const usdNum = Number(cleanValue) || 0
         const tokenValue = usdToToken(usdNum, price, decimals)
+        const tokenNum = Number(tokenValue) || 0
         onTokenAmountChange(tokenValue)
+        setLocalTokenValue(tokenNum)
       } else {
         onTokenAmountChange(cleanValue)
+        setLocalTokenValue(Number(cleanValue) || 0)
       }
     },
     [inputMode, decimals, price, onTokenAmountChange],
@@ -143,7 +201,9 @@ export const AmountField = ({
 
     setIsFocused(false)
 
-    const cleanValue = removeFormatting(displayValue)
+    // Read directly from input to avoid stale closure state
+    const currentValue = inputRef.current?.value ?? ''
+    const cleanValue = removeFormatting(currentValue)
     const numValue = Number(cleanValue) || 0
 
     if (numValue === 0) {
@@ -152,13 +212,25 @@ export const AmountField = ({
     }
 
     const maxDecimals = inputMode === 'usd' ? USD_DECIMAL_PLACES : decimals
-    setDisplayValue(formatWithSeparators(numValue, maxDecimals))
-  }, [displayValue, inputMode, decimals])
+    const minDecimals = inputMode === 'usd' ? USD_DECIMAL_PLACES : 0
+    setDisplayValue(formatWithSeparators(numValue, maxDecimals, minDecimals))
+  }, [inputMode, decimals])
 
-  // Validation
-  const isOverBalance = tokenAmountNumber > balanceNumber
-  const isOverAvailable = tokenAmountNumber > availableAmount
-  const hasValidationError = tokenAmount !== '' && (isOverBalance || isOverAvailable)
+  // Use localTokenValue for validation to avoid precision loss from USD → token conversion
+  // localTokenValue is the source of truth for the actual token amount
+  const currentTokenAmount = localTokenValue
+
+  // Validation - use local currentTokenAmount for immediate response
+  const isOverBalance = currentTokenAmount > balanceNumber
+  const isOverAvailable = currentTokenAmount > availableAmount
+  // Error state for input border - includes validation errors, fee loading errors, and external errors
+  const hasInputError =
+    (displayValue !== '' && (isOverBalance || isOverAvailable)) || !!feeError || !!error
+
+  // Report validation state changes to parent
+  useEffect(() => {
+    onValidationChange?.(hasInputError)
+  }, [hasInputError, onValidationChange])
 
   // Can toggle between token and USD modes only if price data is available
   const canToggleMode = !!price
@@ -181,7 +253,7 @@ export const AmountField = ({
     // biome-ignore lint/a11y/useKeyWithClickEvents: Keyboard users Tab to input directly
     <div
       className={cn(
-        'flex flex-col h-[136px] py-[15px] px-[25px] rounded-[12px]',
+        'flex flex-col h-[136px] py-[15px] px-[25px] rounded-[12px] overflow-visible',
         'bg-white/40 border border-blue-5-transparency-15',
         'transition-all duration-200',
         !disabled && 'hover:bg-white cursor-pointer',
@@ -197,7 +269,7 @@ export const AmountField = ({
         selectedAsset={selectedAsset}
         disabled={disabled}
         isFocused={isFocused}
-        hasValidationError={hasValidationError}
+        hasInputError={hasInputError}
         hasImageError={hasImageError}
         feeLoading={feeLoading}
         fee={fee}
@@ -211,33 +283,32 @@ export const AmountField = ({
 
       <AvailableBalanceRow
         price={price}
-        balanceUsd={balanceUsd}
-        balanceNumber={balanceNumber}
+        availableUsd={availableUsd}
+        availableAmount={availableAmount}
         symbol={selectedAsset?.symbol}
         inputMode={inputMode}
         canToggle={canToggleMode}
         onToggle={handleModeToggle}
         disabled={disabled}
+        isLoading={feeLoading}
+        hasError={!!feeError}
+        isOverBalance={isOverBalance}
+        isOverAvailable={isOverAvailable}
+        hasSource={!!selectedFrom}
+        missingAmount={tokenAmountNumber - availableAmount}
+        decimals={decimals}
+        externalError={error}
       />
 
-      {isFocused && availableUsd > 0 && <MaxTransactionHelper availableUsd={availableUsd} />}
-
-      {hasValidationError && (
-        <ValidationError
-          isOverBalance={isOverBalance}
-          amountNumber={tokenAmountNumber}
-          availableAmount={availableAmount}
-          decimals={decimals}
-          symbol={selectedAsset?.symbol}
+      <div className="border-t border-gray-4 pt-[8px] mt-[10px]">
+        <FeeDisplayRow
+          feeLoading={feeLoading}
+          feeError={!!feeError}
+          fee={fee}
+          feeFormatted={feeFormatted}
+          symbol={nativeToken?.symbol}
         />
-      )}
-
-      <FeeDisplayRow
-        feeLoading={feeLoading}
-        fee={fee}
-        feeFormatted={feeFormatted}
-        symbol={selectedAsset?.symbol}
-      />
+      </div>
     </div>
   )
 }
@@ -249,25 +320,25 @@ type AssetBadgeProps = {
 }
 
 const AssetBadge = ({ asset, hasImageError, onImageError }: AssetBadgeProps) => (
-  <div className="flex items-center gap-1.5 px-2 py-1 bg-gray-5/30 rounded-lg">
+  <div className="flex items-center gap-[5px] pr-[10px]">
     {hasImageError ? (
-      <Circle className="w-4 h-4 text-gray-1" fill="currentColor" />
+      <Circle className="w-[18px] h-[18px] text-gray-1" fill="currentColor" />
     ) : (
       <img
         src={asset.logoUri}
         alt={asset.name}
-        className="w-4 h-4 rounded-full"
+        className="w-[18px] h-[18px] rounded-full"
         onError={onImageError}
       />
     )}
-    <span className="text-[14px] font-medium text-blue-1">{asset.symbol}</span>
+    <span className="text-[16px] font-semibold leading-[120%] text-blue-1">{asset.symbol}</span>
   </div>
 )
 
 const UsdBadge = () => (
-  <div className="flex items-center gap-1.5 px-2 py-1 bg-gray-5/30 rounded-lg">
-    <DollarSign className="w-4 h-4 text-gray-1" />
-    <span className="text-[14px] font-medium text-blue-1">USD</span>
+  <div className="flex items-center gap-[5px] pr-[10px]">
+    <DollarSign className="w-[18px] h-[18px] text-blue-1" />
+    <span className="text-[16px] font-semibold leading-[120%] text-blue-1">USD</span>
   </div>
 )
 
@@ -277,7 +348,7 @@ type AmountInputRowProps = {
   selectedAsset: Asset | null
   disabled: boolean
   isFocused: boolean
-  hasValidationError: boolean
+  hasInputError: boolean
   hasImageError: boolean
   feeLoading: boolean
   fee: string | undefined
@@ -295,7 +366,7 @@ const AmountInputRow = ({
   selectedAsset,
   disabled,
   isFocused,
-  hasValidationError,
+  hasInputError,
   hasImageError,
   feeLoading,
   fee,
@@ -311,13 +382,13 @@ const AmountInputRow = ({
       <span className="text-[20px] leading-[21px] font-semibold text-blue-1">Amount</span>
     </div>
 
-    <div className="flex-1 flex items-center gap-2">
+    <div className="flex-1 flex items-center gap-[12px]">
       <div
         className={cn(
-          'flex-1 flex items-center gap-2 h-10 px-3',
-          'border rounded-[9px] bg-white',
+          'flex-1 flex items-center gap-2 h-[40px] px-3',
+          'border rounded-[9px] bg-transparent',
           isFocused ? 'border-gray-1' : 'border-blue-5-transparency-30',
-          hasValidationError && 'border-red-highlight-1',
+          hasInputError && 'border-red-highlight-1',
         )}
       >
         <input
@@ -355,14 +426,16 @@ const AmountInputRow = ({
           <button
             type="button"
             onClick={onMaxClick}
+            onMouseDown={(event) => event.preventDefault()}
             disabled={disabled || feeLoading || !fee}
             className={cn(
-              'h-10 px-4 rounded-[9px]',
-              'bg-blue-highlight-dark-1 text-white',
-              'text-[14px] font-semibold',
-              'hover:bg-blue-highlight-dark-1/90',
+              'w-[76px] h-[40px] py-[12px] px-[20px] rounded-[9px]',
+              'bg-blue-5-transparency-30 text-blue-2',
+              'text-[16px] font-semibold leading-[120%]',
+              'hover:bg-blue-5-transparency-15 hover:text-blue-4',
+              'active:scale-[0.98]',
               'disabled:opacity-50 disabled:cursor-not-allowed',
-              'transition-colors',
+              'transition-all cursor-pointer',
             )}
           >
             MAX
@@ -378,124 +451,158 @@ const AmountInputRow = ({
 
 type AvailableBalanceRowProps = {
   price: number | undefined
-  balanceUsd: number
-  balanceNumber: number
+  availableUsd: number
+  availableAmount: number
   symbol: string | undefined
   inputMode: InputMode
   canToggle: boolean
   onToggle: () => void
   disabled: boolean
+  isLoading: boolean
+  hasError: boolean
+  isOverBalance: boolean
+  isOverAvailable: boolean
+  hasSource: boolean
+  missingAmount: number
+  decimals: number
+  externalError?: string
 }
 
 const AvailableBalanceRow = ({
   price,
-  balanceUsd,
-  balanceNumber,
+  availableUsd,
+  availableAmount,
   symbol,
   inputMode,
   canToggle,
   onToggle,
   disabled,
-}: AvailableBalanceRowProps) => (
-  <div className="flex items-start mt-2">
-    <div className="w-[175px] shrink-0" />
-    <div className="flex-1 flex items-center justify-between text-[12px] font-medium">
-      <div className="flex items-center gap-2">
+  isLoading,
+  hasError,
+  isOverBalance,
+  isOverAvailable,
+  hasSource,
+  missingAmount,
+  decimals,
+  externalError,
+}: AvailableBalanceRowProps) => {
+  // Determine which state to show (external error takes priority over other states except loading)
+  const showExternalError = !isLoading && !!externalError
+  const showLoading = isLoading
+  const showError = !isLoading && !externalError && hasError
+  const showInsufficientBalance = !isLoading && !externalError && !hasError && isOverBalance
+  const showInsufficientForFee =
+    !isLoading && !externalError && !hasError && !isOverBalance && isOverAvailable
+  const showUnknown = !isLoading && !externalError && !hasError && !hasSource
+  // Normal state is the fallback when none of the above conditions are true
+
+  const renderContent = () => {
+    if (showLoading) {
+      return (
+        <div className="flex items-center gap-[15px]">
+          <span className="text-gray-1">Available</span>
+          <Loader className="w-3 h-3 text-blue-5 animate-spin" />
+        </div>
+      )
+    }
+
+    if (showExternalError) {
+      return <span className="text-red-highlight-1">{externalError}</span>
+    }
+
+    if (showError) {
+      return <span className="text-red-highlight-1">Unable to load usable balance</span>
+    }
+
+    if (showInsufficientBalance) {
+      return <span className="text-red-highlight-1">Insufficient balance</span>
+    }
+
+    if (showInsufficientForFee) {
+      return (
+        <span className="text-red-highlight-1">
+          Insufficient balance for fee. Missing{' '}
+          {missingAmount.toFixed(Math.min(decimals, MAX_ERROR_DISPLAY_DECIMALS))} {symbol ?? ''}
+        </span>
+      )
+    }
+
+    if (showUnknown) {
+      return (
+        <div className="flex items-center gap-[15px]">
+          <span className="text-gray-1">Available</span>
+          <span className="text-gray-1">--</span>
+        </div>
+      )
+    }
+
+    // Normal state
+    return (
+      <div className="flex items-center gap-[15px]">
         <span className="text-gray-1">Available</span>
         <span className="text-gray-1">
           {price
-            ? `$${balanceUsd.toLocaleString('en-US', { minimumFractionDigits: USD_DECIMAL_PLACES, maximumFractionDigits: USD_DECIMAL_PLACES })}`
+            ? `$${availableUsd.toLocaleString('en-US', { minimumFractionDigits: USD_DECIMAL_PLACES, maximumFractionDigits: USD_DECIMAL_PLACES })}`
             : '--'}{' '}
-          ≈ {balanceNumber.toLocaleString('en-US')} {symbol ?? ''}
+          ≈ {availableAmount.toLocaleString('en-US')} {symbol ?? ''}
         </span>
       </div>
-      <button
-        type="button"
-        onClick={onToggle}
-        disabled={disabled || !canToggle}
-        className={cn(
-          'text-blue-highlight-dark-1 hover:underline',
-          (disabled || !canToggle) && 'opacity-50 cursor-not-allowed',
-        )}
-      >
-        {inputMode === 'usd' ? `Amt. in ${symbol ?? 'Token'}` : 'Amt. in USD'}
-      </button>
+    )
+  }
+
+  return (
+    <div className="flex items-center mt-[10px]">
+      <div className="w-[175px] shrink-0" />
+      <div className="flex-1 flex items-center justify-between text-[12px] font-medium leading-[100%] tracking-[0.03em]">
+        {renderContent()}
+        <button
+          type="button"
+          onClick={onToggle}
+          onMouseDown={(event) => event.preventDefault()}
+          disabled={disabled || !canToggle}
+          className={cn(
+            'text-[12px] font-medium leading-[100%] tracking-[0.03em]',
+            'text-blue-highlight-dark-1 underline',
+            'hover:text-blue-highlight-2',
+            'cursor-pointer',
+            (disabled || !canToggle) && 'opacity-50 cursor-not-allowed',
+          )}
+        >
+          {inputMode === 'usd' ? `Amt. in ${symbol ?? 'Token'}` : 'Amt. in USD'}
+        </button>
+      </div>
     </div>
-  </div>
-)
-
-type MaxTransactionHelperProps = {
-  availableUsd: number
+  )
 }
-
-const MaxTransactionHelper = ({ availableUsd }: MaxTransactionHelperProps) => (
-  <div className="flex items-start mt-1">
-    <div className="w-[175px] shrink-0" />
-    <div className="flex items-center gap-1 text-[12px] font-medium text-gold-highlight-dark-1">
-      <span>
-        You can send up to $
-        {availableUsd.toLocaleString('en-US', {
-          minimumFractionDigits: USD_DECIMAL_PLACES,
-          maximumFractionDigits: USD_DECIMAL_PLACES,
-        })}{' '}
-        in a single transaction.
-      </span>
-      <Info className="w-3 h-3" />
-    </div>
-  </div>
-)
-
-type ValidationErrorProps = {
-  isOverBalance: boolean
-  amountNumber: number
-  availableAmount: number
-  decimals: number
-  symbol: string | undefined
-}
-
-const ValidationError = ({
-  isOverBalance,
-  amountNumber,
-  availableAmount,
-  decimals,
-  symbol,
-}: ValidationErrorProps) => (
-  <div className="flex items-start mt-1">
-    <div className="w-[175px] shrink-0" />
-    <span className="text-[12px] font-medium text-red-highlight-1">
-      {isOverBalance
-        ? 'Amount exceeds balance'
-        : `Insufficient balance for fee. Missing ${(amountNumber - availableAmount).toFixed(
-            Math.min(decimals, MAX_ERROR_DISPLAY_DECIMALS),
-          )} ${symbol ?? ''}`}
-    </span>
-  </div>
-)
 
 type FeeDisplayRowProps = {
   feeLoading: boolean
+  feeError: boolean
   fee: string | undefined
   feeFormatted: string
   symbol: string | undefined
 }
 
-const FeeDisplayRow = ({ feeLoading, fee, feeFormatted, symbol }: FeeDisplayRowProps) => (
-  <div className="flex items-start mt-3">
+const FeeDisplayRow = ({ feeLoading, feeError, fee, feeFormatted, symbol }: FeeDisplayRowProps) => (
+  <div className="flex items-center">
     <div className="w-[175px] shrink-0">
-      <div className="flex items-center gap-1">
-        <span className="text-[16px] leading-[120%] font-semibold text-blue-1">Fee</span>
-        <Info className="w-3 h-3 text-gray-1" />
-      </div>
+      <span className="text-[16px] leading-[120%] font-semibold text-blue-1">Fee</span>
     </div>
     <div className="flex-1">
       {feeLoading ? (
-        <span className="text-[16px] font-medium text-gray-1">Loading...</span>
+        <span className="flex items-center gap-1 text-[16px] font-medium leading-[120%] text-blue-5">
+          <Loader className="w-4 h-4 animate-spin" />
+        </span>
+      ) : feeError ? (
+        <span className="text-[16px] font-medium leading-[120%] text-red-highlight-1">
+          Unable to load fee
+        </span>
       ) : fee ? (
-        <span className="text-[16px] font-medium text-blue-highlight-dark-1">
+        <span className="text-[16px] font-medium leading-[120%] text-blue-5">
           {Number(feeFormatted).toLocaleString('en-US')} {symbol ?? ''}
         </span>
       ) : (
-        <span className="text-[16px] font-medium text-gray-1">--</span>
+        <span className="text-[16px] font-medium leading-[120%] text-gray-1">--</span>
       )}
     </div>
   </div>
