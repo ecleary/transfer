@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react'
 import { formatUnits } from 'viem'
 import type { Account, Asset, Vault } from '@/api'
 import { cn } from '@/components/utils'
-import { useAccounts, useBalances, useVaults } from '@/hooks'
+import { useAccounts, useBalances, usePrice, useVaults } from '@/hooks'
+import { SCROLLBAR_ITEM_THRESHOLD } from '@/utils'
 import { AccordionSelect } from './AccordionSelect'
 import { FilterTabs } from './FilterTabs'
-import { SearchInput } from './SearchInput'
 
 const ALL_VAULTS_FILTER = 'all' as const
 
@@ -36,7 +36,6 @@ export const FromSelector = ({
   onFocus,
   disabled = false,
 }: FromSelectorProps) => {
-  const [searchQuery, setSearchQuery] = useState('')
   const [activeVaultId, setActiveVaultId] = useState<string>(ALL_VAULTS_FILTER)
 
   const { data: vaults, isLoading: vaultsLoading, error: vaultsError } = useVaults()
@@ -57,28 +56,19 @@ export const FromSelector = ({
 
   const filteredAccounts = useMemo(() => {
     if (!accounts) return []
-
-    let filtered = accounts
-    if (activeVaultId !== ALL_VAULTS_FILTER) {
-      filtered = filtered.filter((account) => account.vaultId === activeVaultId)
-    }
-
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase()
-      filtered = filtered.filter((account) => account.name.toLowerCase().includes(query))
-    }
-
-    return filtered
-  }, [accounts, activeVaultId, searchQuery])
+    if (activeVaultId === ALL_VAULTS_FILTER) return accounts
+    return accounts.filter((account) => account.vaultId === activeVaultId)
+  }, [accounts, activeVaultId])
 
   const handleSelect = (account: Account, vault: Vault, balance: string) => {
     onChange({ vault, account, balance })
     onClose()
-    setSearchQuery('')
   }
 
   const isLoading = vaultsLoading || accountsLoading
   const error = vaultsError || accountsError
+
+  const hasScrollbar = filteredAccounts.length > SCROLLBAR_ITEM_THRESHOLD
 
   return (
     <AccordionSelect
@@ -94,33 +84,33 @@ export const FromSelector = ({
       error={error ? 'Error loading accounts' : null}
       loadingText="Loading accounts..."
     >
-      <FilterTabs tabs={vaultTabs} activeTab={activeVaultId} onTabChange={setActiveVaultId} />
-
-      <div className="px-3 pb-2">
-        <SearchInput
-          value={searchQuery}
-          onChange={setSearchQuery}
-          placeholder="Search accounts..."
-        />
+      <div className="pb-[15px]">
+        <FilterTabs tabs={vaultTabs} activeTab={activeVaultId} onTabChange={setActiveVaultId} />
       </div>
 
-      <div className="flex flex-col gap-[10px] px-2 pb-2">
-        {filteredAccounts.length === 0 ? (
-          <div className="px-4 py-3 text-center text-gray-1 text-[14px]">No accounts found</div>
-        ) : (
-          filteredAccounts.map((account) => (
-            <AccountOption
-              key={`${account.vaultId}-${account.index}`}
-              account={account}
-              vaults={vaults ?? []}
-              selectedAsset={selectedAsset}
-              isSelected={
-                value?.account.vaultId === account.vaultId && value?.account.index === account.index
-              }
-              onSelect={handleSelect}
-            />
-          ))
-        )}
+      <div className="pb-[25px]">
+        <div className="max-h-[550px] overflow-y-auto overflow-x-hidden accordion-scrollbar">
+          <div className={cn('flex flex-col gap-[10px]', hasScrollbar && 'pr-[10px]')}>
+            {filteredAccounts.length === 0 ? (
+              <div className="py-3 text-center text-gray-1 text-[14px]">No accounts found</div>
+            ) : (
+              filteredAccounts.map((account) => (
+                <AccountOption
+                  key={`${account.vaultId}-${account.index}`}
+                  account={account}
+                  vaults={vaults ?? []}
+                  selectedAsset={selectedAsset}
+                  isSelected={
+                    value?.account.vaultId === account.vaultId &&
+                    value?.account.index === account.index
+                  }
+                  hasScrollbar={hasScrollbar}
+                  onSelect={handleSelect}
+                />
+              ))
+            )}
+          </div>
+        </div>
       </div>
     </AccordionSelect>
   )
@@ -142,6 +132,7 @@ type AccountOptionProps = {
   vaults: Vault[]
   selectedAsset: Asset | null
   isSelected: boolean
+  hasScrollbar: boolean
   onSelect: (account: Account, vault: Vault, balance: string) => void
 }
 
@@ -150,6 +141,7 @@ const AccountOption = ({
   vaults,
   selectedAsset,
   isSelected,
+  hasScrollbar,
   onSelect,
 }: AccountOptionProps) => {
   const accountVault = vaults.find((vault) => vault.id === account.vaultId)
@@ -157,6 +149,7 @@ const AccountOption = ({
     selectedAsset?.id,
     account.vaultId,
   )
+  const { data: price } = usePrice(selectedAsset?.coinGeckoId)
 
   const accountBalance = useMemo(() => {
     if (!balances) return '0'
@@ -167,6 +160,12 @@ const AccountOption = ({
   const formattedBalance = selectedAsset
     ? formatUnits(BigInt(accountBalance), selectedAsset.decimals)
     : '0'
+
+  // USD value is for display only — float precision is acceptable
+  const usdValue = useMemo(() => {
+    if (!price || !formattedBalance) return null
+    return Number(formattedBalance) * price
+  }, [price, formattedBalance])
 
   const handleClick = () => {
     if (accountVault) {
@@ -179,16 +178,19 @@ const AccountOption = ({
       type="button"
       onClick={handleClick}
       className={cn(
-        'w-full h-[55px] flex items-center justify-between px-4',
-        'rounded-[9px] text-left',
-        'transition-colors',
+        'h-[55px] flex items-center justify-between gap-[10px] p-[10px]',
+        hasScrollbar ? 'w-[545px]' : 'w-[559px]',
+        'rounded-[9px] text-left cursor-pointer',
+        'border transition-colors',
         'focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-highlight-dark-1',
-        isSelected ? 'bg-blue-highlight-4' : 'hover:bg-white/40',
+        isSelected
+          ? 'bg-white/40 border-blue-highlight-dark-1 hover:bg-white'
+          : 'bg-white/40 border-transparent hover:bg-white hover:border-blue-5-transparency-15',
       )}
     >
       <div className="flex flex-col">
-        <span className="text-[16px] font-medium text-blue-1">{account.name}</span>
-        <span className="text-[12px] font-medium text-gray-1">
+        <span className="text-[16px] font-semibold leading-[120%] text-blue-1">{account.name}</span>
+        <span className="text-[14px] font-medium leading-[120%] text-blue-5">
           {accountVault?.name ?? 'Unknown Vault'}
         </span>
       </div>
@@ -197,10 +199,18 @@ const AccountOption = ({
           <span className="text-[14px] font-medium text-gray-1">Loading...</span>
         ) : (
           <>
-            <span className="text-[16px] font-medium text-blue-1">
+            <span className="text-[16px] font-medium leading-[120%] text-blue-1">
               {Number(formattedBalance).toLocaleString()} {selectedAsset?.symbol ?? ''}
             </span>
-            {/* TODO: USD value will go here once we have price data */}
+            {usdValue !== null && (
+              <span className="text-[14px] font-medium leading-[120%] text-blue-5">
+                $
+                {usdValue.toLocaleString(undefined, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </span>
+            )}
           </>
         )}
       </div>

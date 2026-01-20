@@ -1,5 +1,9 @@
-import { AlertCircle, ChevronDown, Loader2 } from 'lucide-react'
-import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react'
+import { ChevronDown, Loader, TriangleAlert } from 'lucide-react'
+import type {
+  FocusEvent as ReactFocusEvent,
+  KeyboardEvent as ReactKeyboardEvent,
+  ReactNode,
+} from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/components/utils'
 
@@ -33,6 +37,7 @@ export const AccordionSelect = ({
   loadingText = 'Loading...',
 }: AccordionSelectProps) => {
   const containerRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const [isFocused, setIsFocused] = useState(false)
 
   const canExpand = !isLoading && !error
@@ -69,6 +74,14 @@ export const AccordionSelect = ({
     return () => document.removeEventListener('keydown', handleEscape)
   }, [isOpen, onClose])
 
+  // When accordion closes while focused, return focus to trigger button
+  // This ensures proper blur/focus flow when clicking another field
+  useEffect(() => {
+    if (!isOpen && isFocused) {
+      triggerRef.current?.focus()
+    }
+  }, [isOpen, isFocused])
+
   const handleTriggerClick = () => {
     if (disabled || !canExpand) return
     onToggle()
@@ -87,11 +100,17 @@ export const AccordionSelect = ({
     onFocus?.()
   }
 
-  const handleBlur = () => setIsFocused(false)
+  const handleBlur = (event: ReactFocusEvent) => {
+    if (!document.hasFocus()) return
+    // Keep focus if clicking within the accordion container (e.g., list items)
+    if (event.relatedTarget instanceof Node && containerRef.current?.contains(event.relatedTarget))
+      return
+    setIsFocused(false)
+  }
 
   const renderRightIcon = () => {
-    if (isLoading) return <Loader2 className="w-4 h-4 text-gray-1 animate-spin" />
-    if (error) return <AlertCircle className="w-4 h-4 text-red-highlight-1" />
+    if (isLoading) return <Loader className="w-4 h-4 text-blue-5 animate-spin" />
+    if (error) return <TriangleAlert className="w-4 h-4 text-red-highlight-1" />
     return (
       <ChevronDown
         className={cn(
@@ -103,7 +122,7 @@ export const AccordionSelect = ({
   }
 
   const renderContent = () => {
-    if (isLoading) return <span className="text-[16px] font-medium text-blue-1">{loadingText}</span>
+    if (isLoading) return <span className="text-[16px] font-medium text-blue-5">{loadingText}</span>
     if (error) return <span className="text-[16px] font-medium text-red-highlight-1">{error}</span>
     if (value) return value
     return <span className="text-[16px] font-medium text-blue-1">{placeholder}</span>
@@ -124,6 +143,7 @@ export const AccordionSelect = ({
       )}
     >
       <button
+        ref={triggerRef}
         type="button"
         aria-expanded={isExpanded}
         aria-haspopup="listbox"
@@ -141,7 +161,7 @@ export const AccordionSelect = ({
         )}
       >
         <div className="flex items-center flex-1">
-          <div className="w-24 shrink-0">
+          <div className="w-[175px] shrink-0">
             <span className="text-[20px] leading-[21px] font-semibold text-blue-1">{label}</span>
           </div>
           <div className="flex-1">{renderContent()}</div>
@@ -149,13 +169,25 @@ export const AccordionSelect = ({
         {renderRightIcon()}
       </button>
 
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: Focus management, not user interaction */}
       <div
         className={cn(
           'overflow-hidden transition-all duration-300 ease-in-out',
-          isExpanded ? 'max-h-[665px] border-t border-blue-5-transparency-15' : 'max-h-0',
+          isExpanded ? 'max-h-[665px]' : 'max-h-0',
         )}
+        onMouseDown={(event) => {
+          // preventDefault keeps focus on trigger button when clicking empty areas
+          // Only prevent default for clicks on non-interactive elements (empty areas)
+          // This keeps focus on the trigger button
+          if (
+            event.target === event.currentTarget ||
+            !(event.target instanceof HTMLElement && event.target.closest('button, input'))
+          ) {
+            event.preventDefault()
+          }
+        }}
       >
-        <div className="max-h-[665px] overflow-y-auto">{children}</div>
+        <div className="pl-[200px] pr-[25px]">{children}</div>
       </div>
     </div>
   )

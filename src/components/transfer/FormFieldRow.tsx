@@ -20,7 +20,7 @@ export const FormFieldRow = ({ label, children, disabled = false, onFocus }: For
     // biome-ignore lint/a11y/noNoninteractiveTabindex: tabIndex added for testing purposes
     tabIndex={0}
   >
-    <div className="w-24 shrink-0">
+    <div className="w-[175px] shrink-0">
       <Typography variant="h7" className="text-gray-1">
         {label}
       </Typography>

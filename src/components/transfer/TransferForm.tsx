@@ -35,6 +35,7 @@ export const TransferForm = forwardRef(
     ref: Ref<TransferFormHandle>,
   ) => {
     const [activeStep, setActiveStep] = useState<number>(-1)
+    const [hoveredStep, setHoveredStep] = useState<number>(-1)
     const [openField, setOpenField] = useState<OpenField>(null)
     const [submitError, setSubmitError] = useState<string | null>(null)
 
@@ -96,6 +97,8 @@ export const TransferForm = forwardRef(
     }))
 
     const handleFormBlur = (event: FocusEvent<HTMLDivElement>) => {
+      if (!document.hasFocus()) return
+
       const isFocusLeavingForm = !event.currentTarget.contains(event.relatedTarget)
       if (isFocusLeavingForm) {
         setActiveStep(-1)
@@ -143,7 +146,6 @@ export const TransferForm = forwardRef(
     }
 
     return (
-      // TODO: Remove this suppression once child inputs naturally handle focus/blur
       // biome-ignore lint/a11y/noStaticElementInteractions: onBlur captures events bubbling from child inputs
       <div className="flex flex-col" onBlur={handleFormBlur}>
         <div className="w-[1190px] h-[36px]">
@@ -152,58 +154,73 @@ export const TransferForm = forwardRef(
 
         <div className="flex">
           <div className="w-[202px] shrink-0 pt-[20px]">
-            <Stepper activeStep={activeStep} />
+            <Stepper activeStep={activeStep} hoveredStep={hoveredStep} />
           </div>
 
           <div className="w-[786px] shrink-0 pt-[20px] flex flex-col gap-[15px]">
-            <AssetSelector
-              value={selectedAsset}
-              onChange={handleAssetChange}
-              isOpen={openField === 'asset'}
-              onToggle={() => handleFieldToggle('asset', 0)}
-              onClose={() => setOpenField(null)}
-              onFocus={() => setActiveStep(0)}
-              disabled={isSubmitting}
-            />
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: Visual feedback for stepper */}
+            <div onMouseEnter={() => setHoveredStep(0)} onMouseLeave={() => setHoveredStep(-1)}>
+              <AssetSelector
+                value={selectedAsset}
+                onChange={handleAssetChange}
+                isOpen={openField === 'asset'}
+                onToggle={() => handleFieldToggle('asset', 0)}
+                onClose={() => setOpenField(null)}
+                onFocus={() => setActiveStep(0)}
+                disabled={isSubmitting}
+              />
+            </div>
 
-            <FromSelector
-              value={selectedFrom}
-              onChange={handleFromChange}
-              selectedAsset={selectedAsset}
-              isOpen={openField === 'from'}
-              onToggle={() => handleFieldToggle('from', 1)}
-              onClose={() => setOpenField(null)}
-              onFocus={() => setActiveStep(1)}
-              disabled={!selectedAsset || isSubmitting}
-            />
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: Visual feedback for stepper */}
+            <div onMouseEnter={() => setHoveredStep(1)} onMouseLeave={() => setHoveredStep(-1)}>
+              <FromSelector
+                value={selectedFrom}
+                onChange={handleFromChange}
+                selectedAsset={selectedAsset}
+                isOpen={openField === 'from'}
+                onToggle={() => handleFieldToggle('from', 1)}
+                onClose={() => setOpenField(null)}
+                onFocus={() => setActiveStep(1)}
+                disabled={!selectedAsset || isSubmitting}
+              />
+            </div>
 
-            <ToSelector
-              value={selectedTo}
-              onChange={handleToChange}
-              selectedAsset={selectedAsset}
-              selectedFrom={selectedFrom}
-              isOpen={openField === 'to'}
-              onToggle={() => handleFieldToggle('to', 2)}
-              onClose={() => setOpenField(null)}
-              onFocus={() => setActiveStep(2)}
-              disabled={!selectedAsset || !selectedFrom || isSubmitting}
-            />
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: Visual feedback for stepper */}
+            <div onMouseEnter={() => setHoveredStep(2)} onMouseLeave={() => setHoveredStep(-1)}>
+              <ToSelector
+                value={selectedTo}
+                onChange={handleToChange}
+                selectedAsset={selectedAsset}
+                selectedFrom={selectedFrom}
+                isOpen={openField === 'to'}
+                onToggle={() => handleFieldToggle('to', 2)}
+                onClose={() => setOpenField(null)}
+                onFocus={() => setActiveStep(2)}
+                disabled={!selectedAsset || !selectedFrom || isSubmitting}
+              />
+            </div>
 
-            <AmountField
-              tokenAmount={amount}
-              onTokenAmountChange={handleAmountChange}
-              selectedAsset={selectedAsset}
-              selectedFrom={selectedFrom}
-              disabled={!selectedFrom || isSubmitting}
-              onFocus={() => setActiveStep(3)}
-            />
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: Visual feedback for stepper */}
+            <div onMouseEnter={() => setHoveredStep(3)} onMouseLeave={() => setHoveredStep(-1)}>
+              <AmountField
+                tokenAmount={amount}
+                onTokenAmountChange={handleAmountChange}
+                selectedAsset={selectedAsset}
+                selectedFrom={selectedFrom}
+                disabled={!selectedFrom || isSubmitting}
+                onFocus={() => setActiveStep(3)}
+              />
+            </div>
 
-            <MemoField
-              value={memo}
-              onChange={handleMemoChange}
-              disabled={isSubmitting}
-              onFocus={() => setActiveStep(4)}
-            />
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: Visual feedback for stepper */}
+            <div onMouseEnter={() => setHoveredStep(4)} onMouseLeave={() => setHoveredStep(-1)}>
+              <MemoField
+                value={memo}
+                onChange={handleMemoChange}
+                disabled={isSubmitting}
+                onFocus={() => setActiveStep(4)}
+              />
+            </div>
 
             {submitError && (
               <ErrorBanner message={submitError} onDismiss={clearSubmitError} className="mt-4" />

@@ -90,3 +90,24 @@
   --card-border: #e5e7eb;
   --card-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
 }
+
+/* Custom scrollbar for accordion select lists */
+.accordion-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+
+.accordion-scrollbar::-webkit-scrollbar-track {
+  background: #68819926;
+  border-radius: 9px;
+}
+
+.accordion-scrollbar::-webkit-scrollbar-thumb {
+  background: #b3bbc1;
+  border-radius: 9px;
+}
+
+/* Firefox scrollbar */
+.accordion-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #b3bbc1 #68819926;
+}

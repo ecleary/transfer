@@ -1,6 +1,6 @@
 import { Circle, DollarSign, Info } from 'lucide-react'
-import type { ChangeEvent } from 'react'
-import { useCallback, useEffect, useState } from 'react'
+import type { ChangeEvent, RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { formatUnits } from 'viem'
 import type { Asset } from '@/api'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui'
@@ -32,6 +32,7 @@ export const AmountField = ({
   disabled = false,
   onFocus,
 }: AmountFieldProps) => {
+  const inputRef = useRef<HTMLInputElement>(null)
   const [isFocused, setIsFocused] = useState(false)
   const [hasImageError, setHasImageError] = useState(false)
   const [inputMode, setInputMode] = useState<InputMode>('token')
@@ -138,6 +139,8 @@ export const AmountField = ({
   }, [onFocus])
 
   const handleBlur = useCallback(() => {
+    if (!document.hasFocus()) return
+
     setIsFocused(false)
 
     const cleanValue = removeFormatting(displayValue)
@@ -160,18 +163,36 @@ export const AmountField = ({
   // Can toggle between token and USD modes only if price data is available
   const canToggleMode = !!price
 
+  const handleContainerClick = () => {
+    if (!disabled) {
+      inputRef.current?.focus()
+    }
+  }
+
+  const handleContainerMouseDown = (event: React.MouseEvent) => {
+    // Prevent blur when clicking non-interactive areas within the field
+    if (event.target instanceof HTMLElement && !event.target.closest('input, button')) {
+      event.preventDefault()
+    }
+  }
+
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: Click focuses input, mouseDown prevents blur
+    // biome-ignore lint/a11y/useKeyWithClickEvents: Keyboard users Tab to input directly
     <div
       className={cn(
         'flex flex-col h-[136px] py-[15px] px-[25px] rounded-[12px]',
         'bg-white/40 border border-blue-5-transparency-15',
         'transition-all duration-200',
-        !disabled && 'hover:bg-white',
+        !disabled && 'hover:bg-white cursor-pointer',
         isFocused && 'shadow-[0_4px_20px_0_rgba(104,129,153,0.3),0_0_40px_0_rgba(104,129,153,0.3)]',
         disabled && 'opacity-50 cursor-not-allowed',
       )}
+      onClick={handleContainerClick}
+      onMouseDown={handleContainerMouseDown}
     >
       <AmountInputRow
+        inputRef={inputRef}
         displayValue={displayValue}
         selectedAsset={selectedAsset}
         disabled={disabled}
@@ -250,6 +271,7 @@ const UsdBadge = () => (
 )
 
 type AmountInputRowProps = {
+  inputRef: RefObject<HTMLInputElement | null>
   displayValue: string
   selectedAsset: Asset | null
   disabled: boolean
@@ -267,6 +289,7 @@ type AmountInputRowProps = {
 }
 
 const AmountInputRow = ({
+  inputRef,
   displayValue,
   selectedAsset,
   disabled,
@@ -283,7 +306,7 @@ const AmountInputRow = ({
   onImageError,
 }: AmountInputRowProps) => (
   <div className="flex items-start">
-    <div className="w-24 shrink-0 pt-2">
+    <div className="w-[175px] shrink-0 pt-2">
       <span className="text-[20px] leading-[21px] font-semibold text-blue-1">Amount</span>
     </div>
 
@@ -299,6 +322,7 @@ const AmountInputRow = ({
         )}
       >
         <input
+          ref={inputRef}
           type="text"
           inputMode="decimal"
           placeholder="0.00"
@@ -373,7 +397,7 @@ const AvailableBalanceRow = ({
   onToggle,
 }: AvailableBalanceRowProps) => (
   <div className="flex items-start mt-2">
-    <div className="w-24 shrink-0" />
+    <div className="w-[175px] shrink-0" />
     <div className="flex-1 flex items-center justify-between text-[12px] font-medium">
       <div className="flex items-center gap-2">
         <span className="text-gray-1">Available</span>
@@ -405,7 +429,7 @@ type MaxTransactionHelperProps = {
 
 const MaxTransactionHelper = ({ availableUsd }: MaxTransactionHelperProps) => (
   <div className="flex items-start mt-1">
-    <div className="w-24 shrink-0" />
+    <div className="w-[175px] shrink-0" />
     <div className="flex items-center gap-1 text-[12px] font-medium text-gold-highlight-dark-1">
       <span>
         You can send up to $
@@ -436,7 +460,7 @@ const ValidationError = ({
   symbol,
 }: ValidationErrorProps) => (
   <div className="flex items-start mt-1">
-    <div className="w-24 shrink-0" />
+    <div className="w-[175px] shrink-0" />
     <span className="text-[12px] font-medium text-red-highlight-1">
       {isOverBalance
         ? 'Amount exceeds balance'
@@ -456,7 +480,7 @@ type FeeDisplayRowProps = {
 
 const FeeDisplayRow = ({ feeLoading, fee, feeFormatted, symbol }: FeeDisplayRowProps) => (
   <div className="flex items-start mt-3">
-    <div className="w-24 shrink-0">
+    <div className="w-[175px] shrink-0">
       <div className="flex items-center gap-1">
         <span className="text-[16px] leading-[120%] font-semibold text-blue-1">Fee</span>
         <Info className="w-3 h-3 text-gray-1" />

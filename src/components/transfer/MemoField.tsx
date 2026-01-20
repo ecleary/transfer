@@ -1,5 +1,5 @@
 import type { ChangeEvent } from 'react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { cn } from '@/components/utils'
 
 const MAX_MEMO_LENGTH = 256
@@ -12,6 +12,7 @@ type MemoFieldProps = {
 }
 
 export const MemoField = ({ value, onChange, disabled = false, onFocus }: MemoFieldProps) => {
+  const inputRef = useRef<HTMLInputElement>(null)
   const [isFocused, setIsFocused] = useState(false)
 
   const isOverLimit = value.length > MAX_MEMO_LENGTH
@@ -23,21 +24,41 @@ export const MemoField = ({ value, onChange, disabled = false, onFocus }: MemoFi
     onFocus?.()
   }
 
-  const handleBlur = () => setIsFocused(false)
+  const handleBlur = () => {
+    if (!document.hasFocus()) return
+    setIsFocused(false)
+  }
+
+  const handleContainerClick = () => {
+    if (!disabled) {
+      inputRef.current?.focus()
+    }
+  }
+
+  const handleContainerMouseDown = (event: React.MouseEvent) => {
+    // Prevent blur when clicking non-input areas within the field
+    if (event.target instanceof HTMLElement && !event.target.closest('input')) {
+      event.preventDefault()
+    }
+  }
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: Click focuses input, mouseDown prevents blur
+    // biome-ignore lint/a11y/useKeyWithClickEvents: Keyboard users Tab to input directly
     <div
       className={cn(
         'flex flex-col h-[80px] py-[15px] px-[25px] rounded-[12px]',
         'bg-white/40 border border-blue-5-transparency-15',
         'transition-all duration-200',
-        !disabled && 'hover:bg-white',
+        !disabled && 'hover:bg-white cursor-pointer',
         isFocused && 'shadow-[0_4px_20px_0_rgba(104,129,153,0.3),0_0_40px_0_rgba(104,129,153,0.3)]',
         disabled && 'opacity-50 cursor-not-allowed',
       )}
+      onClick={handleContainerClick}
+      onMouseDown={handleContainerMouseDown}
     >
       <div className="flex items-center">
-        <div className="w-24 shrink-0">
+        <div className="w-[175px] shrink-0">
           <span className="text-[20px] leading-[21px] font-semibold text-blue-1">Memo</span>
         </div>
 
@@ -53,6 +74,7 @@ export const MemoField = ({ value, onChange, disabled = false, onFocus }: MemoFi
             )}
           >
             <input
+              ref={inputRef}
               type="text"
               placeholder="Enter a memo"
               value={value}

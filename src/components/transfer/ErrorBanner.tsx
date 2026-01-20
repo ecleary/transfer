@@ -1,4 +1,4 @@
-import { AlertCircle, X } from 'lucide-react'
+import { TriangleAlert, X } from 'lucide-react'
 import { cn } from '@/components/utils'
 
 type ErrorBannerProps = {
@@ -15,7 +15,7 @@ export const ErrorBanner = ({ message, onDismiss, className }: ErrorBannerProps)
       className,
     )}
   >
-    <AlertCircle className="w-5 h-5 text-red-highlight-1 shrink-0" aria-hidden="true" />
+    <TriangleAlert className="w-5 h-5 text-red-highlight-1 shrink-0" aria-hidden="true" />
     <span className="flex-1 text-[14px] font-medium text-red-highlight-dark">{message}</span>
     {onDismiss && (
       <button

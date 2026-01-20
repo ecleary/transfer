@@ -12,8 +12,7 @@ A cryptocurrency transfer interface built with React, TanStack Form, TanStack Qu
   - [Guiding Principle](#guiding-principle)
   - [PDF vs. Figma Discrepancies](#pdf-vs-figma-discrepancies)
   - [Amount Field – USD Input Mode](#amount-field--usd-input-mode)
-  - [Memo Field Validation](#memo-field-validation)
-  - [Error Handling Strategy](#error-handling-strategy)
+  - [Implementation Decisions (No Guidance)](#implementation-decisions-no-guidance)
 - [Architectural Decisions](#architectural-decisions)
   - [State-Based Screen Switching vs. Routing](#state-based-screen-switching-vs-routing)
   - [Custom Accordion-Select Components](#custom-accordion-select-components)
@@ -101,26 +100,24 @@ The Amount field supports bidirectional input: users can enter values in either 
 | **Toggle when no price data** | Not specified | Disable toggle, stay in token mode | Cannot convert without price data |
 | **Input digit limits** | Not specified | 12 whole digits, 2 decimals (USD) or asset decimals (token) | Prevents unreasonably large values while supporting realistic amounts |
 
-### Memo Field Validation
+### Implementation Decisions (No Guidance)
 
-The Figma designs and PDF instructions do not specify validation behavior for the memo field. We implemented the following:
+The following decisions were made where neither the PDF nor Figma provided specific guidance:
 
-| Behavior | Implementation | Rationale |
-|----------|----------------|-----------|
-| **Error display** | Show error message + character counter when exceeded | Clean UI when valid; clear feedback when invalid |
-| **Character counter** | Format: `270/256` (shown only on error) | Shows exactly how many characters need to be removed |
-| **Max length** | 256 characters | Matches server-side validation in `submitTransfer` API |
-
-### Error Handling Strategy
-
-Neither the PDF nor Figma specifies error handling for form submission failures. We implemented a layered approach:
-
-| Error Type | Display Method | Rationale |
-|------------|----------------|-----------|
-| **Field validation errors** | Inline below the field (e.g., "Amount exceeds balance") | Errors appear next to the relevant input |
-| **API/submission errors** | Error banner above the action buttons | Clearly visible; dismissible; doesn't clutter individual fields |
-
-The error banner is styled consistently with the application's color palette (`red-highlight-*` colors) and includes a dismiss button.
+| Area | Behavior | Implementation | Rationale |
+|------|----------|----------------|-----------|
+| **Memo Field** | Error display | Show error message + character counter when exceeded | Clean UI when valid; clear feedback when invalid |
+| **Memo Field** | Character counter format | `270/256` (shown only on error) | Shows exactly how many characters need to be removed |
+| **Memo Field** | Max length | 256 characters | Matches server-side validation in `submitTransfer` API |
+| **Error Handling** | Field validation errors | Inline below the field | Errors appear next to the relevant input |
+| **Error Handling** | API/submission errors | Error banner above action buttons | Clearly visible; dismissible; doesn't clutter individual fields |
+| **Disabled Fields** | Visual style | `opacity-50` on entire field | Matches PDF's grayed-out appearance; simple and consistent |
+| **Disabled Fields** | Cursor | `cursor-not-allowed` | Standard disabled interaction pattern |
+| **Selected List Item** | Selected indicator | Distinct border (`border-blue-highlight-dark-1`) | Clear visual distinction from hover state |
+| **Selected List Item** | Background | Same as inert state (`bg-white/40`) | Avoids confusion with hover state (solid white) |
+| **Empty Search Results** | Message text | "No [items] found" | Clear, contextual feedback |
+| **Empty Search Results** | Positioning | Centered relative to search input | Maintains visual alignment with triggering input |
+| **Empty Search Results** | Styling | `text-[14px] text-gray-1` | Subdued; doesn't compete with primary content |
 
 ## Architectural Decisions
 

@@ -3,10 +3,10 @@ import { useMemo, useState } from 'react'
 import type { Address, Asset } from '@/api'
 import { cn } from '@/components/utils'
 import { useAddresses } from '@/hooks'
+import { SCROLLBAR_ITEM_THRESHOLD } from '@/utils'
 import { AccordionSelect } from './AccordionSelect'
 import { FilterTabs } from './FilterTabs'
 import type { FromSelection } from './FromSelector'
-import { SearchInput } from './SearchInput'
 
 const AddressFilter = {
   All: 'all',
@@ -54,7 +54,6 @@ export const ToSelector = ({
   onFocus,
   disabled = false,
 }: ToSelectorProps) => {
-  const [searchQuery, setSearchQuery] = useState('')
   const [activeFilter, setActiveFilter] = useState<AddressFilterType>(AddressFilter.All)
 
   const networkId = selectedAsset?.networkId
@@ -64,20 +63,8 @@ export const ToSelector = ({
 
   const filteredAddresses = useMemo(() => {
     if (!addresses) return []
-
-    let filtered = addresses.filter(ADDRESS_FILTER_PREDICATES[activeFilter])
-
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase()
-      filtered = filtered.filter(
-        (address) =>
-          address.name.toLowerCase().includes(query) ||
-          address.address.toLowerCase().includes(query),
-      )
-    }
-
-    return filtered
-  }, [addresses, activeFilter, searchQuery])
+    return addresses.filter(ADDRESS_FILTER_PREDICATES[activeFilter])
+  }, [addresses, activeFilter])
 
   const tabsWithCounts = useMemo(() => {
     if (!addresses) return ADDRESS_FILTER_TABS
@@ -91,8 +78,9 @@ export const ToSelector = ({
   const handleSelect = (address: Address) => {
     onChange(address)
     onClose()
-    setSearchQuery('')
   }
+
+  const hasScrollbar = filteredAddresses.length > SCROLLBAR_ITEM_THRESHOLD
 
   return (
     <AccordionSelect
@@ -108,29 +96,28 @@ export const ToSelector = ({
       error={error ? 'Error loading addresses' : null}
       loadingText="Loading addresses..."
     >
-      <FilterTabs tabs={tabsWithCounts} activeTab={activeFilter} onTabChange={setActiveFilter} />
-
-      <div className="px-3 pb-2">
-        <SearchInput
-          value={searchQuery}
-          onChange={setSearchQuery}
-          placeholder="Search addresses..."
-        />
+      <div className="pb-[15px]">
+        <FilterTabs tabs={tabsWithCounts} activeTab={activeFilter} onTabChange={setActiveFilter} />
       </div>
 
-      <div className="flex flex-col gap-[10px] px-2 pb-2">
-        {filteredAddresses.length === 0 ? (
-          <div className="px-4 py-3 text-center text-gray-1 text-[14px]">No addresses found</div>
-        ) : (
-          filteredAddresses.map((address) => (
-            <AddressOption
-              key={address.address}
-              address={address}
-              isSelected={value?.address === address.address}
-              onClick={() => handleSelect(address)}
-            />
-          ))
-        )}
+      <div className="pb-[25px]">
+        <div className="max-h-[550px] overflow-y-auto overflow-x-hidden accordion-scrollbar">
+          <div className={cn('flex flex-col gap-[10px]', hasScrollbar && 'pr-[10px]')}>
+            {filteredAddresses.length === 0 ? (
+              <div className="py-3 text-center text-gray-1 text-[14px]">No addresses found</div>
+            ) : (
+              filteredAddresses.map((address) => (
+                <AddressOption
+                  key={address.address}
+                  address={address}
+                  isSelected={value?.address === address.address}
+                  hasScrollbar={hasScrollbar}
+                  onClick={() => handleSelect(address)}
+                />
+              ))
+            )}
+          </div>
+        </div>
       </div>
     </AccordionSelect>
   )
@@ -152,25 +139,29 @@ const SelectedToDisplay = ({ address }: SelectedToDisplayProps) => (
 type AddressOptionProps = {
   address: Address
   isSelected: boolean
+  hasScrollbar: boolean
   onClick: () => void
 }
 
-const AddressOption = ({ address, isSelected, onClick }: AddressOptionProps) => (
+const AddressOption = ({ address, isSelected, hasScrollbar, onClick }: AddressOptionProps) => (
   <button
     type="button"
     onClick={onClick}
     className={cn(
-      'w-full h-[55px] flex items-center gap-3 px-4',
-      'rounded-[9px] text-left',
-      'transition-colors',
+      'h-[55px] flex items-center gap-[10px] p-[10px]',
+      hasScrollbar ? 'w-[545px]' : 'w-[559px]',
+      'rounded-[9px] text-left cursor-pointer',
+      'border transition-colors',
       'focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-highlight-dark-1',
-      isSelected ? 'bg-blue-highlight-4' : 'hover:bg-white/40',
+      isSelected
+        ? 'bg-white/40 border-blue-highlight-dark-1 hover:bg-white'
+        : 'bg-white/40 border-transparent hover:bg-white hover:border-blue-5-transparency-15',
     )}
   >
     <AddressTypeIcon address={address} />
     <div className="flex flex-col flex-1 min-w-0">
-      <span className="text-[16px] font-medium text-blue-1">{address.name}</span>
-      <span className="text-[12px] font-medium text-gray-1 font-mono truncate">
+      <span className="text-[16px] font-semibold leading-[120%] text-blue-1">{address.name}</span>
+      <span className="text-[14px] font-medium leading-[120%] text-blue-5 font-mono truncate">
         {truncateAddress(address.address)}
       </span>
     </div>
@@ -181,20 +172,20 @@ const AddressOption = ({ address, isSelected, onClick }: AddressOptionProps) => 
 const AddressTypeIcon = ({ address }: { address: Address }) => {
   if (address.isVault) {
     return (
-      <div className="w-8 h-8 rounded-full bg-blue-highlight-4 flex items-center justify-center">
+      <div className="w-[30px] h-[30px] rounded-full bg-blue-highlight-4 flex items-center justify-center">
         <Vault className="w-4 h-4 text-blue-highlight-dark-1" />
       </div>
     )
   }
   if (address.isExternal) {
     return (
-      <div className="w-8 h-8 rounded-full bg-gold-highlight-4 flex items-center justify-center">
+      <div className="w-[30px] h-[30px] rounded-full bg-gold-highlight-4 flex items-center justify-center">
         <ExternalLink className="w-4 h-4 text-gold-highlight-dark-1" />
       </div>
     )
   }
   return (
-    <div className="w-8 h-8 rounded-full bg-green-highlight-4 flex items-center justify-center">
+    <div className="w-[30px] h-[30px] rounded-full bg-green-highlight-4 flex items-center justify-center">
       <CheckCircle className="w-4 h-4 text-green-highlight-dark-1" />
     </div>
   )
