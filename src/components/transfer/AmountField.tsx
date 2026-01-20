@@ -217,6 +217,7 @@ export const AmountField = ({
         inputMode={inputMode}
         canToggle={canToggleMode}
         onToggle={handleModeToggle}
+        disabled={disabled}
       />
 
       {isFocused && availableUsd > 0 && <MaxTransactionHelper availableUsd={availableUsd} />}
@@ -315,9 +316,7 @@ const AmountInputRow = ({
         className={cn(
           'flex-1 flex items-center gap-2 h-10 px-3',
           'border rounded-[9px] bg-white',
-          isFocused
-            ? 'border-blue-highlight-dark-1 ring-2 ring-blue-highlight-dark-1/20'
-            : 'border-blue-5-transparency-30',
+          isFocused ? 'border-gray-1' : 'border-blue-5-transparency-30',
           hasValidationError && 'border-red-highlight-1',
         )}
       >
@@ -385,6 +384,7 @@ type AvailableBalanceRowProps = {
   inputMode: InputMode
   canToggle: boolean
   onToggle: () => void
+  disabled: boolean
 }
 
 const AvailableBalanceRow = ({
@@ -395,6 +395,7 @@ const AvailableBalanceRow = ({
   inputMode,
   canToggle,
   onToggle,
+  disabled,
 }: AvailableBalanceRowProps) => (
   <div className="flex items-start mt-2">
     <div className="w-[175px] shrink-0" />
@@ -411,10 +412,10 @@ const AvailableBalanceRow = ({
       <button
         type="button"
         onClick={onToggle}
-        disabled={!canToggle}
+        disabled={disabled || !canToggle}
         className={cn(
           'text-blue-highlight-dark-1 hover:underline',
-          !canToggle && 'opacity-50 cursor-not-allowed',
+          (disabled || !canToggle) && 'opacity-50 cursor-not-allowed',
         )}
       >
         {inputMode === 'usd' ? `Amt. in ${symbol ?? 'Token'}` : 'Amt. in USD'}

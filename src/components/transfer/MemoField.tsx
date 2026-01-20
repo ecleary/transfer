@@ -67,9 +67,7 @@ export const MemoField = ({ value, onChange, disabled = false, onFocus }: MemoFi
             className={cn(
               'flex items-center h-10 px-3',
               'border rounded-[9px] bg-white',
-              isFocused
-                ? 'border-blue-highlight-dark-1 ring-2 ring-blue-highlight-dark-1/20'
-                : 'border-blue-5-transparency-30',
+              isFocused ? 'border-gray-1' : 'border-blue-5-transparency-30',
               isOverLimit && 'border-red-highlight-1',
             )}
           >

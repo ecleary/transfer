@@ -1,3 +1,4 @@
+import { Loader } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { formatUnits } from 'viem'
 import type { Account, Asset, Vault } from '@/api'
@@ -123,7 +124,9 @@ type SelectedFromDisplayProps = {
 const SelectedFromDisplay = ({ selection }: SelectedFromDisplayProps) => (
   <div className="flex flex-col">
     <span className="text-[16px] font-medium text-blue-1">{selection.account.name}</span>
-    <span className="text-[12px] font-medium text-gray-1">{selection.vault.name}</span>
+    <span className="text-[14px] font-medium leading-[120%] text-blue-5">
+      {selection.vault.name}
+    </span>
   </div>
 )
 
@@ -182,7 +185,7 @@ const AccountOption = ({
         hasScrollbar ? 'w-[545px]' : 'w-[559px]',
         'rounded-[9px] text-left cursor-pointer',
         'border transition-colors',
-        'focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-highlight-dark-1',
+        'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-highlight-dark-1',
         isSelected
           ? 'bg-white/40 border-blue-highlight-dark-1 hover:bg-white'
           : 'bg-white/40 border-transparent hover:bg-white hover:border-blue-5-transparency-15',
@@ -196,7 +199,10 @@ const AccountOption = ({
       </div>
       <div className="flex flex-col items-end">
         {balanceLoading ? (
-          <span className="text-[14px] font-medium text-gray-1">Loading...</span>
+          <span className="text-[14px] font-medium text-blue-5 inline-flex items-center gap-1">
+            Loading...
+            <Loader className="w-3 h-3 animate-spin" />
+          </span>
         ) : (
           <>
             <span className="text-[16px] font-medium leading-[120%] text-blue-1">

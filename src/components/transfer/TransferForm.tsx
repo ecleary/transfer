@@ -230,6 +230,7 @@ export const TransferForm = forwardRef(
               <Button
                 variant="secondary"
                 onClick={onStartOverClick}
+                onFocus={() => setActiveStep(-1)}
                 disabled={isSubmitting}
                 className="w-[114px] h-[40px]"
               >
@@ -241,6 +242,7 @@ export const TransferForm = forwardRef(
                   <Button
                     variant="primary"
                     onClick={() => form.handleSubmit()}
+                    onFocus={() => setActiveStep(-1)}
                     disabled={isSubmitting}
                     className="w-[156px] h-[40px]"
                   >

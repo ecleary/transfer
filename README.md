@@ -83,6 +83,7 @@ The provided PDF instructions and Figma designs contain notable discrepancies. B
 | **From field options** | Account name, vault, balance, USD value | Vault names only | Follow PDF (show balances) |
 | **Asset list balances** | Asset is selected first (no source yet) | Shows balance for each asset | No balances (PDF order means source not yet selected) |
 | **From collapsed display** | Account name + Vault name | Vault name only | Follow PDF format |
+| **Filter tab info icon** | No info icon shown | Info icon in filter tab container | Omit info icon (follow PDF) |
 
 **Rationale:** The PDF represents explicit, written requirements for the assessment. When specifications conflict, documented instructions take precedence over visual mockups.
 
@@ -118,6 +119,8 @@ The following decisions were made where neither the PDF nor Figma provided speci
 | **Empty Search Results** | Message text | "No [items] found" | Clear, contextual feedback |
 | **Empty Search Results** | Positioning | Centered relative to search input | Maintains visual alignment with triggering input |
 | **Empty Search Results** | Styling | `text-[14px] text-gray-1` | Subdued; doesn't compete with primary content |
+| **Filter Tab Hover** | Unselected hover | `bg-blue-highlight-5` background | Similar but subtler color compared to selected tab |
+| **List Item Loading** | Balance loading in From field | `text-[14px] text-blue-5` + spinner icon | Consistent color with other loading states; sized to match nearby text |
 
 ## Architectural Decisions
 

@@ -100,9 +100,9 @@ export const AccordionSelect = ({
     onFocus?.()
   }
 
-  const handleBlur = (event: ReactFocusEvent) => {
+  const handleContainerBlur = (event: ReactFocusEvent) => {
     if (!document.hasFocus()) return
-    // Keep focus if clicking within the accordion container (e.g., list items)
+    // Keep focus if moving to another element within the accordion container
     if (event.relatedTarget instanceof Node && containerRef.current?.contains(event.relatedTarget))
       return
     setIsFocused(false)
@@ -141,6 +141,7 @@ export const AccordionSelect = ({
         isFocused && 'shadow-[0_4px_20px_0_rgba(104,129,153,0.3),0_0_40px_0_rgba(104,129,153,0.3)]',
         disabled && 'opacity-50',
       )}
+      onBlurCapture={handleContainerBlur}
     >
       <button
         ref={triggerRef}
@@ -150,7 +151,6 @@ export const AccordionSelect = ({
         onClick={handleTriggerClick}
         onKeyDown={handleTriggerKeyDown}
         onFocus={handleFocus}
-        onBlur={handleBlur}
         disabled={disabled}
         className={cn(
           'w-full h-[80px] flex items-center justify-between',
@@ -175,6 +175,8 @@ export const AccordionSelect = ({
           'overflow-hidden transition-all duration-300 ease-in-out',
           isExpanded ? 'max-h-[665px]' : 'max-h-0',
         )}
+        // Prevent Tab focus on hidden content when collapsed
+        inert={!isExpanded ? true : undefined}
         onMouseDown={(event) => {
           // preventDefault keeps focus on trigger button when clicking empty areas
           // Only prevent default for clicks on non-interactive elements (empty areas)

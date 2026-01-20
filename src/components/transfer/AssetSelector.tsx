@@ -173,7 +173,7 @@ const AssetOption = ({
       hasScrollbar ? 'w-[545px]' : 'w-[559px]',
       'rounded-[9px] text-left cursor-pointer',
       'border transition-colors',
-      'focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-highlight-dark-1',
+      'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-highlight-dark-1',
       isSelected
         ? 'bg-white/40 border-blue-highlight-dark-1 hover:bg-white'
         : 'bg-white/40 border-transparent hover:bg-white hover:border-blue-5-transparency-15',

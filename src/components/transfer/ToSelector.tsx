@@ -130,7 +130,7 @@ type SelectedToDisplayProps = {
 const SelectedToDisplay = ({ address }: SelectedToDisplayProps) => (
   <div className="flex flex-col">
     <span className="text-[16px] font-medium text-blue-1">{address.name}</span>
-    <span className="text-[12px] font-medium text-gray-1 font-mono">
+    <span className="text-[14px] font-medium leading-[120%] text-blue-5 font-mono">
       {truncateAddress(address.address)}
     </span>
   </div>
@@ -152,7 +152,7 @@ const AddressOption = ({ address, isSelected, hasScrollbar, onClick }: AddressOp
       hasScrollbar ? 'w-[545px]' : 'w-[559px]',
       'rounded-[9px] text-left cursor-pointer',
       'border transition-colors',
-      'focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-highlight-dark-1',
+      'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-highlight-dark-1',
       isSelected
         ? 'bg-white/40 border-blue-highlight-dark-1 hover:bg-white'
         : 'bg-white/40 border-transparent hover:bg-white hover:border-blue-5-transparency-15',
